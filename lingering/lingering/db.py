@@ -18,7 +18,7 @@ import os
 import secrets
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
@@ -66,6 +66,12 @@ CREATE TABLE IF NOT EXISTS inquiries (
     message TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'new',
     created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,  -- 로그인 유지 쿠키 값의 SHA-256 (쿠키 원문은 브라우저에만 있다)
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
 );
 """
 ID_SQLITE = "INTEGER PRIMARY KEY AUTOINCREMENT"
@@ -250,6 +256,45 @@ def google_user(sub: str, email: str | None, name: str | None) -> dict:
     return _user_dict(row)
 
 
+# ---------- 아이디 로그인 유지 (쿠키) ----------
+# Streamlit 은 새로고침하면 세션이 새로 시작돼 로그인이 풀린다. 아이디로 로그인하면 무작위 키를 만들어 브라우저 쿠키에
+# 넣고, DB 에는 그 키의 SHA-256 만 둔다. 새 세션에서 쿠키의 키가 DB 에 있고 기한 안이면 그 계정으로 다시 로그인한다.
+# (Google 로그인은 Streamlit 이 자체 쿠키로 30일 유지하므로 여기서 다루지 않는다)
+SESSION_DAYS = 30
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def create_session(user_id: int, days: int = SESSION_DAYS) -> str:
+    """로그인 유지 키를 만들어 돌려준다 (원문은 쿠키에만 넣는다). 기한이 지난 키는 이때 함께 지운다."""
+    token = secrets.token_urlsafe(32)
+    expires = (datetime.now(timezone.utc) + timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with connect() as con:
+        con.execute("DELETE FROM sessions WHERE expires_at < ?", (_now(),))
+        con.execute("INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+                    (_token_hash(token), user_id, _now(), expires))
+    return token
+
+
+def session_user(token: str | None) -> dict | None:
+    """쿠키의 로그인 유지 키 → 아이디 계정. 없거나 기한이 지났으면 None."""
+    if not isinstance(token, str) or not token:
+        return None
+    with connect() as con:
+        row = con.one("SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id "
+                      "WHERE s.token_hash = ? AND s.expires_at > ? AND u.provider = 'local'",
+                      (_token_hash(token), _now()))
+    return _user_dict(row) if row else None
+
+
+def delete_session(token: str | None) -> None:
+    if isinstance(token, str) and token:
+        with connect() as con:
+            con.execute("DELETE FROM sessions WHERE token_hash = ?", (_token_hash(token),))
+
+
 # ---------- 와인 기록 ----------
 def _vals(e: dict) -> list:
     return [int(bool(e.get(f))) if f == "is_public" else e.get(f) for f in ENTRY_FIELDS]
@@ -279,8 +324,9 @@ def delete_entry(user_id: int, entry_id: int) -> None:
 
 
 def delete_user(user_id: int) -> None:
-    """계정과 그 계정의 와인 기록을 모두 지운다 (문의 기록은 남기되 계정 연결만 끊는다)."""
+    """계정과 그 계정의 와인 기록·로그인 유지 키를 모두 지운다 (문의 기록은 남기되 계정 연결만 끊는다)."""
     with connect() as con:
+        con.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
         con.execute("DELETE FROM entries WHERE user_id = ?", (user_id,))
         con.execute("UPDATE inquiries SET user_id = NULL WHERE user_id = ?", (user_id,))
         con.execute("DELETE FROM users WHERE id = ?", (user_id,))

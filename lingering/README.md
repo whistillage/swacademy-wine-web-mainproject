@@ -68,9 +68,12 @@ streamlit run app.py
 | 방식 | 누구에게 | 특징 |
 |---|---|---|
 | Google로 로그인 | Google 계정이 있는 사람 | 비밀번호를 앱에 저장하지 않음. 로그인이 30일 유지(새로고침해도 유지) |
-| 아이디로 가입·로그인 | Google 계정이 없거나 쓰고 싶지 않은 사람 | 아이디·비밀번호를 앱에 저장(암호화). 새로고침하면 다시 로그인 |
+| 아이디로 가입·로그인 | Google 계정이 없거나 쓰고 싶지 않은 사람 | 아이디·비밀번호를 앱에 저장(암호화). 로그인이 30일 유지(새로고침해도 유지) |
 
 - Google 설정 파일(`.streamlit/secrets.toml`)이 없으면 아이디 로그인만 보입니다. 설정하기 전에도 앱은 그대로 쓸 수 있습니다.
+- 아이디 로그인 유지: 로그인하면 브라우저에 무작위 열쇠(쿠키 `seollem_session`)를 넣고, DB `sessions` 표에는 그 열쇠의
+  SHA-256 값만 저장합니다. 30일(`db.SESSION_DAYS`)이 지나거나 로그아웃·계정 삭제하면 열쇠가 지워집니다.
+  공용 PC에서는 다 쓴 뒤 로그아웃합니다.
 - 같은 사람이 Google과 아이디로 각각 가입하면 서로 다른 계정이 되고, 기록도 따로 쌓입니다.
 - 기록 항목: 와인(목록에서 검색해 고르거나 직접 입력), 내 점수(0.5~5), 빈티지, 마신 날, 테이스팅 노트, 내가 느낀 맛(바디·산도·타닌·당도, 선택), 느낀 향, 함께 먹은 음식.
 - 와인 상세 화면의 **이 와인 기록하기**로 바로 기록할 수 있고, 이미 기록한 와인은 상세 화면에 내 기록이 함께 보입니다.
@@ -257,6 +260,9 @@ docker compose down -v                            # DB까지 지우기 → 다�
 - `init.sql`·`02_trained_users.sql.gz`는 DB 볼륨이 비어 있을 때만 실행됩니다. 바꿨으면 `down -v` 후 `up`.
 - DB를 직접 보려면 DBeaver 등으로 `localhost:5433`, DB·사용자·비밀번호 모두 `seollem` (각자 PC 안에서만 쓰는 값).
 - AI 기능: lingering 폴더의 `.env`에 `ANTHROPIC_API_KEY=...` (GitHub에 올라가지 않음).
+- Google 로그인: 위 'Google 로그인 설정'대로 `.streamlit\secrets.toml`을 만들고 `docker compose restart app`.
+  앱 컨테이너는 `.streamlit` 폴더를 그대로 연결해서 읽고, `.dockerignore`로 `secrets.toml`은 이미지에 넣지 않습니다.
+  `redirect_uri`는 `http://localhost:8501/oauth2callback`(앱 주소의 포트 8501 기준)입니다.
 - 팀원에게 줄 것: GitHub 저장소(코드 · `deploy_data` · 모델 · `db/init.sql` · `db/02_trained_users.sql.gz`)뿐입니다. 팀원은 `docker compose up --build`.
 - 모두가 하나의 DB를 실시간으로 함께 쓰려면 app 의 `DATABASE_URL`을 Supabase 주소로 바꾸고 db 서비스를 빼면 됩니다.
 

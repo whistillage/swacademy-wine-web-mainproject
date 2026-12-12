@@ -37,9 +37,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    # Google 로그인까지 쓰려면 아래 두 줄의 # 을 지우고 .streamlit/secrets.toml 에 [auth] 를 넣는다
-    # volumes:
-    #   - ./.streamlit/secrets.toml:/app/.streamlit/secrets.toml:ro
+    # .streamlit 폴더(config.toml, secrets.toml)를 그대로 연결한다. secrets.toml 에 [auth] 를 넣으면 Google 로그인,
+    # [llm] 을 넣으면 AI 기능이 켜진다 (파일이 없으면 아이디 로그인만). 바꾼 뒤에는 docker compose restart app
+    # secrets.toml 은 .dockerignore 로 이미지에 넣지 않는다
+    volumes:
+      - ./.streamlit:/app/.streamlit:ro
     restart: unless-stopped
 
 volumes:

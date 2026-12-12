@@ -7,6 +7,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from urllib.parse import quote
 
 from datetime import date
@@ -88,6 +89,35 @@ if google_enabled() and getattr(st.user, "is_logged_in", False):
         sub = st.user.get("sub") or st.user.get("email")
         st.session_state["user"] = db.google_user(sub, st.user.get("email"), st.user.get("name"))
 
+# 아이디 로그인 유지: 새로고침·새 탭은 세션이 새로 시작되므로, 쿠키의 로그인 유지 키로 다시 로그인한다 (db.create_session)
+SESSION_COOKIE = "seollem_session"
+if not st.session_state["user"]:
+    _token = st.context.cookies.get(SESSION_COOKIE)
+    _u = db.session_user(_token)
+    if _u:
+        st.session_state["user"] = _u
+        st.session_state["session_token"] = _token
+
+
+def write_session_cookie(token: str, max_age: int) -> None:
+    """브라우저에 로그인 유지 쿠키를 쓴다 (max_age=0 이면 지운다). Streamlit 에는 쿠키를 쓰는 함수가 없어서
+    보이지 않는 HTML 조각의 스크립트가 앱 페이지(부모 창)의 쿠키를 쓴다. 다음 세션(새로고침)부터 st.context.cookies 에 보인다."""
+    components.html(f"<script>window.parent.document.cookie = '{SESSION_COOKIE}={token}; Max-Age={max_age}; "
+                    "Path=/; SameSite=Lax';</script>", height=0)
+
+
+def remember_login(user: dict) -> None:
+    """아이디 로그인 성공: 세션에 계정을 넣고, 로그인 유지 키를 만들어 다음 실행 때 쿠키로 쓴다."""
+    st.session_state["user"] = user
+    token = db.create_session(user["id"])
+    st.session_state["session_token"] = token
+    st.session_state["cookie_write"] = (token, db.SESSION_DAYS * 24 * 3600)
+
+
+_cookie = st.session_state.pop("cookie_write", None)   # 로그인·로그아웃 직후 한 번만
+if _cookie:
+    write_session_cookie(*_cookie)
+
 LEVEL_KO = {"beginner": LEVELS[0], "intermediate": "중급자", "expert": LEVELS[1]}
 TYPE_ORDER = ["레드", "화이트", "로제", "스파클링", "디저트", "포트"]
 AROMA_CODES = list(AROMA_KO)
@@ -135,6 +165,10 @@ def open_journal() -> None:
 
 def logout() -> None:
     was_google = (st.session_state.get("user") or {}).get("provider") == "google"
+    token = st.session_state.pop("session_token", None)
+    if token:   # 아이디 로그인 유지 키를 지우고 쿠키도 지운다
+        db.delete_session(token)
+        st.session_state["cookie_write"] = ("", 0)
     st.session_state["user"] = None
     st.session_state["use_history"] = False
     back_home()
@@ -166,9 +200,10 @@ def login_dialog() -> None:
         if st.form_submit_button("로그인", type="primary", width="stretch"):
             user = db.verify_user(uid, pw)
             if user:
-                st.session_state["user"] = user
+                remember_login(user)
                 st.rerun()
             st.error("아이디 또는 비밀번호가 맞지 않아요.")
+    t_login.caption(f"이 브라우저에서는 {db.SESSION_DAYS}일 동안 로그인이 유지돼요. 공용 PC에서는 다 쓴 뒤 로그아웃해 주세요.")
     with t_join, st.form("join"):
         uid = st.text_input("아이디 (영문·숫자 3~30자)")
         name = st.text_input("이름 (화면에 보일 이름)")
@@ -180,7 +215,7 @@ def login_dialog() -> None:
             else:
                 ok, msg = db.create_user(uid, pw, name or uid)
                 if ok:
-                    st.session_state["user"] = db.verify_user(uid, pw)
+                    remember_login(db.verify_user(uid, pw))
                     st.rerun()
                 st.error(msg)
 
