@@ -231,30 +231,33 @@ python tools\replay_user.py 경로\export_wine_v1.zip --many 200
 
 ## 팀원과 Docker로 공유 (DB 컨테이너 + init.sql)
 
-`docker compose up --build` 하나로 PostgreSQL 컨테이너와 앱이 함께 뜹니다. DB는 처음 뜰 때 `db/init.sql`
-(표 + 초기 데이터: 데모 계정과 그 와인 기록·리뷰)을 실행하므로, 팀원도 같은 계정(예: 설렘_1)으로 로그인합니다.
+`docker compose up --build` 하나로 PostgreSQL 컨테이너와 앱이 함께 뜹니다. DB는 처음 뜰 때 `db/init.sql`(표)과
+`db/02_trained_users.sql.gz`(SPiKE 학습 사용자 전원의 계정과 와인 기록)를 차례로 실행합니다.
 각자 PC에 자기 DB가 생기는 방식이라 팀원이 남긴 기록은 서로 공유되지 않습니다.
 
-**init.sql 만들기 (내 PC, wine_spike 폴더)** — 실제 회원이 섞이지 않게 데모 전용 SQLite를 따로 만들어 덤프합니다.
+**로그인 (학습 사용자)** — 아이디는 데이터셋 사용자 ID(예: `USR_1000004`), 비밀번호는 모든 계정이 `wine1234`입니다.
+로그인하면 '내 와인 기록'에 그 사용자의 상호작용 이력(4.0점 이상 평점: 와인·별점·빈티지·평가한 날)이 모두 보입니다.
+v1 기준 계정 9,821개, 기록 86,661개(1인당 3~51개). 예전 데모 계정 `설렘_1`은 없앴고, 같은 사용자의 전체 기록은 `USR_1355729`로 들어갑니다.
+모든 계정이 같은 비밀번호라 해시(salt)도 하나를 같이 씁니다. 시연용 로컬 DB 전용이며, 실제 회원이 있는 DB에는 넣지 않습니다.
+
+**02_trained_users.sql.gz 만들기** — 모델을 다시 학습해 사용자가 바뀌면 다시 만듭니다 (lingering 폴더).
 ```
-$env:LINGERING_DB="D:\wine_spike\demo_seollem.db"
-python lingering\tools\replay_user.py export_wine_v1.zip --user USR_1355729 --create-account --login 설렘_1 --password wine1234
-Remove-Item Env:LINGERING_DB
-python lingering\tools\export_init_sql.py --sqlite demo_seollem.db
+python tools\export_trained_users_sql.py <interaction_meta.csv>        # wine_spike의 data\spike\meta 또는 모델팀 wine_v1\meta
+python tools\export_trained_users_sql.py <interaction_meta.csv> --password 다른비밀번호
 ```
-→ `lingering\db\init.sql`. 데모 계정을 더 넣으려면 덤프 전에 `--login 설렘_2`처럼 같은 SQLite에 더 만듭니다.
+→ `lingering\db\02_trained_users.sql.gz`. 표(`init.sql`)는 그대로 두고 `tools\export_init_sql.py`로 만듭니다.
 
 **실행 (lingering 폴더)**
 ```
 python tools\prepare_deploy.py                   # (처음 한 번) 이미지에 넣을 와인 데이터 → deploy_data
 docker compose up --build                         # → http://localhost:8501
 docker compose down                               # 끄기 (DB 데이터는 남음)
-docker compose down -v                            # DB까지 지우기 → 다음 up 때 init.sql로 새로 시작
+docker compose down -v                            # DB까지 지우기 → 다음 up 때 초기 데이터로 새로 시작
 ```
-- `init.sql`은 DB 볼륨이 비어 있을 때만 실행됩니다. init.sql을 바꿨으면 `down -v` 후 `up`.
+- `init.sql`·`02_trained_users.sql.gz`는 DB 볼륨이 비어 있을 때만 실행됩니다. 바꿨으면 `down -v` 후 `up`.
 - DB를 직접 보려면 DBeaver 등으로 `localhost:5433`, DB·사용자·비밀번호 모두 `seollem` (각자 PC 안에서만 쓰는 값).
 - AI 기능: lingering 폴더의 `.env`에 `ANTHROPIC_API_KEY=...` (GitHub에 올라가지 않음).
-- 팀원에게 줄 것: GitHub 저장소(코드 · `deploy_data` · 모델 · `db/init.sql`)뿐입니다. 팀원은 `docker compose up --build`.
+- 팀원에게 줄 것: GitHub 저장소(코드 · `deploy_data` · 모델 · `db/init.sql` · `db/02_trained_users.sql.gz`)뿐입니다. 팀원은 `docker compose up --build`.
 - 모두가 하나의 DB를 실시간으로 함께 쓰려면 app 의 `DATABASE_URL`을 Supabase 주소로 바꾸고 db 서비스를 빼면 됩니다.
 
 ## 배포 (1단계: Streamlit Community Cloud + PostgreSQL)

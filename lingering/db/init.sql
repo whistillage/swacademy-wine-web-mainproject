@@ -1,8 +1,8 @@
 -- 설렘(SEOLLEM) 초기 DB: docker compose 의 postgres 컨테이너가 처음 뜰 때 실행된다.
--- 만든 때: 2026-12-11 08:50 UTC · 원본: demo_seollem.db
--- 계정 1개 (설렘_1), 와인 기록 3개, 문의 0개
+-- 이 파일은 표만 만든다. 계정과 와인 기록은 다음에 실행되는 db/02_trained_users.sql.gz 가 넣는다
+-- (SPiKE 학습 사용자 전원: 아이디 = 데이터셋 사용자 ID). 예전 데모 계정 설렘_1 은 뺐다
 -- 다시 만들기: python lingering/tools/export_init_sql.py --sqlite <SQLite 파일>
--- 다시 적용: docker compose down -v  →  docker compose up  (-v 는 DB 데이터를 지우고 이 파일로 새로 시작)
+-- 다시 적용: docker compose down -v  →  docker compose up  (-v 는 DB 데이터를 지우고 이 파일들로 새로 시작)
 
 SET client_encoding = 'UTF8';
 BEGIN;
@@ -45,12 +45,6 @@ CREATE TABLE IF NOT EXISTS inquiries (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_name ON users (lower(username));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google ON users(google_sub) WHERE google_sub IS NOT NULL;
-
-INSERT INTO users (id, username, display_name, pw_hash, salt, created_at, provider, google_sub, email) VALUES (1, '설렘_1', '설렘_1', '483c2cd5fc3e415e0fdeaac64a5e8bec257910fe74ece496ecf35581f4dd138c', 'daa9854e7eb3e4d5fbbe0e6cef919c11', '2026-12-11T08:50:19Z', 'local', NULL, NULL);
-
-INSERT INTO entries (id, user_id, item_id, wine_name, vintage, rating, tasted_on, note, body, acidity, tannin, sweetness, aromas, food, created_at, updated_at) VALUES (1, 1, 'WINE_135867', 'Le Difese', '2011', 4.0, '2015-01-24', 'Taster profile: this is the user''s first rating in the data. They rated it 4 out of 5 for the 2011 vintage. The wine is Le Difese by Tenuta San Guido, a red blended wine made from Cabernet Sauvignon and Sangiovese from Toscana, Italy. Style: medium-bodied, medium acidity, 13% alcohol; in plain words, a medium and balanced red wine. It pairs with beef, lamb, veal, poultry and cured meat. Before this rating, the wine had 79 ratings in the data with an average of 3.7. Critics in 5 WineEnthusiast reviews of this wine across vintages describe it as dry with soft tannins and bright acidity, and note red fruit, spice and black fruit aromas. Average critic score: 89 of 100.', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-11T08:50:20Z', '2026-12-11T08:50:20Z');
-INSERT INTO entries (id, user_id, item_id, wine_name, vintage, rating, tasted_on, note, body, acidity, tannin, sweetness, aromas, food, created_at, updated_at) VALUES (2, 1, 'WINE_195263', 'Cellar Selection Syrah', '2013', 4.0, '2015-10-01', 'Earlier ratings by this user: 2. They rated it 4 out of 5 for the 2013 vintage, above their earlier average of 3.8. The wine is Cellar Selection Syrah by Villa Maria, a red single-variety wine made from Syrah/Shiraz from Auckland, New Zealand. Style: full-bodied, high acidity, 14.5% alcohol; in plain words, a rich and fresh red wine. It pairs with beef, lamb, game meat and poultry. Before this rating, the wine had 3 ratings in the data with an average of 3.8. This wine has no critic review of its own; critics in 45 WineEnthusiast reviews of Syrah/Shiraz from New Zealand describe them as medium-bodied with fine tannins and bright acidity, and note spice, black fruit and oak aromas.', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-11T08:50:20Z', '2026-12-11T08:50:20Z');
-INSERT INTO entries (id, user_id, item_id, wine_name, vintage, rating, tasted_on, note, body, acidity, tannin, sweetness, aromas, food, created_at, updated_at) VALUES (3, 1, 'WINE_193483', 'Private Bin Sauvignon Blanc', '2016', 4.0, '2017-04-09', 'Earlier ratings by this user: 7. They rated it 4 out of 5 for the 2016 vintage, above their earlier average of 3.4. The wine is Private Bin Sauvignon Blanc by Villa Maria, a white single-variety wine made from Sauvignon Blanc from Marlborough, New Zealand. Style: light-bodied, high acidity, 12.5% alcohol; in plain words, a light and fresh white wine. It pairs with shellfish, vegetarian and goat cheese. Before this rating, the wine had 243 ratings in the data with an average of 3.7. Critics in 6 WineEnthusiast reviews of this wine across vintages describe it as light-bodied and dry with bright acidity, and note citrus, herbal and tropical fruit aromas. Average critic score: 89 of 100.', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-11T08:50:20Z', '2026-12-11T08:50:20Z');
 
 -- 번호를 직접 넣었으므로 다음 번호가 겹치지 않게 맞춘다
 SELECT setval(pg_get_serial_sequence('users', 'id'), GREATEST((SELECT COALESCE(MAX(id), 0) FROM users), 1), (SELECT COUNT(*) > 0 FROM users));
