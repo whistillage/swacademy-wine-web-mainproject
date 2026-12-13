@@ -32,8 +32,15 @@ services:
       DATABASE_URL: postgresql://seollem:seollem@db:5432/seollem
       LINGERING_REQUIRE_DB: "1"
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}   # 선택: 이 폴더의 .env 에 ANTHROPIC_API_KEY=... 를 두면 AI 기능이 켜진다
+      ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:-}   # 작업 공간에 묶이지 않은 키일 때 (wrkspc_…)
       NAVER_API_HUB_CLIENT_ID: ${NAVER_API_HUB_CLIENT_ID:-}           # 선택: '와인 소식' 뉴스 (같은 .env 에)
       NAVER_API_HUB_CLIENT_SECRET: ${NAVER_API_HUB_CLIENT_SECRET:-}
+      # SPiKE 추천 서버 (이 컴퓨터에서 켠 MCP 서버와 추천 에이전트). 키는 .env 의 SPIKE_KEY=spk_wine_… (git 에 올리지 않음)
+      SPIKE_KEY: ${SPIKE_KEY:-}
+      SPIKE_MCP_URL: ${SPIKE_MCP_URL:-http://host.docker.internal:9301/mcp}
+      SPIKE_AGENT_URL: ${SPIKE_AGENT_URL:-http://host.docker.internal:9302/}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"     # 컨테이너 안에서 이 컴퓨터(SPiKE 서버)를 부르는 이름
     depends_on:
       db:
         condition: service_healthy

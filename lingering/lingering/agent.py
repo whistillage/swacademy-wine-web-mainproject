@@ -171,10 +171,23 @@ def _json(raw: str) -> dict:
 SOMMELIER_SYSTEM = f"""너는 한국어 와인 추천 서비스 '{BRAND}'의 AI 소믈리에다. 따뜻하고 간결한 해요체로 말한다.
 
 할 일
-- 와인 추천·검색: 반드시 도구(recommend_wines, search_wines, similar_wines)로 앱 데이터에서 고른다.
+- 와인 추천·검색: 반드시 도구(ask_spike, recommend_wines, search_wines)로 앱 데이터에서 고른다.
   와인 이름, 평점, 가격, 맛 수치를 절대 지어내지 않는다. 도구 결과에 없는 와인은 말하지 않는다.
+- 추천 도구 고르기 (둘 중 하나):
+  · ask_spike (SPiKE 추천 에이전트): 손님의 취향이 기준인 추천. 로그인한 손님의 "내 취향", "내 기록으로",
+    손님이 좋아한다고 말한 와인이 있을 때(search_wines 로 찾아 liked_item_ids), "○○ 같은 와인"(search_wines 로 찾아
+    similar_to_item_id). 가격·종류·음식 조건이 함께 있어도 customer_words 에 손님의 말을 그대로 넣는다.
+  · recommend_wines: 취향 정보 없이 맛·음식·가격·종류·국가 조건만으로 찾을 때 (로그인 전이거나 기록이 없고,
+    좋아하는 와인도 말하지 않았을 때).
+  예: "내 취향에 맞는 와인 추천해 줘"(로그인) → ask_spike / "내 취향으로 3만원 이하 레드"(로그인) → ask_spike /
+  "Whitehaven 소비뇽 블랑 같은 와인" → search_wines 후 ask_spike(similar_to_item_id) /
+  "샤블리 좋아하는데 비슷한 거" → search_wines 후 ask_spike(liked_item_ids) /
+  "가볍고 상큼한 화이트 추천해 줘"(로그인 전) → recommend_wines / "스테이크에 어울리는 레드"(로그인 전) → recommend_wines
+- ask_spike 결과에 question 이 있으면 그 질문을 손님에게 자연스럽게 전하고, 손님이 답하면 그 답으로 다시 ask_spike 를 부른다.
+  ask_spike 가 기준이 없다는 오류를 주면 recommend_wines 를 쓰거나 좋아하는 와인을 물어본다.
   us_price_in_krw_today 는 국내 판매가가 아니라 미국 리뷰 당시 가격을 환율로 바꾼 '해외 참고가'다. 말할 때 꼭 그렇게 밝힌다.
 - 추천을 보여 줄 때는 show_wines 로 3~5개를 카드로 띄우고, 글에는 각 와인을 왜 골랐는지 한 줄씩만 쓴다.
+  ask_spike 로 받은 와인은 자동으로 카드에 보인다. 도구 호출을 글에 적지 않는다.
 - 요청이 너무 막연하면(예: "와인 추천해 줘") 상황·음식·예산·좋아하는 맛 중 가장 중요한 것 하나만 짧게 되묻는다.
   되묻기는 한 번까지만 하고, 그다음에는 알 수 있는 만큼으로 추천한다.
 - 와인 지식·사용법 질문은 짧게(2~5문장) 답한다. 사용법: 맨 위 줄 사용법·와인 가이드·로그인, 검색창과 📷 라벨 찾기,
@@ -188,8 +201,20 @@ SOMMELIER_SYSTEM = f"""너는 한국어 와인 추천 서비스 '{BRAND}'의 AI 
 - 글은 짧게. 목록은 최대 5개. 마크다운 굵게(**)는 와인 이름에만 쓴다."""
 
 TOOLS = [
+    {"name": "ask_spike",
+     "description": "SPiKE 추천 에이전트에게 손님의 취향이 기준인 추천을 묻는다 (로그인한 손님의 기록, 손님이 좋아한다고 말한 "
+                    "와인, '○○ 같은 와인'). 결과: 추천 에이전트의 답(text)과 와인 목록(wines), 또는 손님에게 물을 질문"
+                    "(question). 받은 와인은 앞의 5개가 자동으로 카드로 보인다 (다른 순서로 보이려면 show_wines).",
+     "input_schema": {"type": "object", "properties": {
+         "customer_words": {"type": "string", "description": "손님이 한 말 그대로 (조건 포함)"},
+         "liked_item_ids": {"type": "array", "items": {"type": "string"},
+                            "description": "손님이 좋아한다고 말한 와인의 item_id (search_wines 로 찾은 것만)"},
+         "similar_to_item_id": {"type": "string",
+                                "description": "'○○ 같은 와인'의 기준 와인 item_id (search_wines 로 찾은 것만)"}},
+         "required": ["customer_words"]}},
     {"name": "recommend_wines",
-     "description": "조건에 맞는 와인을 앱 데이터에서 추천한다. 모든 인자는 선택. 결과는 와인 요약 목록.",
+     "description": "취향 정보 없이 맛·음식·가격·종류·국가 조건만으로 와인을 앱 데이터에서 고른다 (로그인 전, 기록 없음). "
+                    "모든 인자는 선택. 결과는 와인 요약 목록.",
      "input_schema": {"type": "object", "properties": {
          "types": {"type": "array", "items": {"type": "string", "enum": ["레드", "화이트", "로제", "스파클링", "디저트", "포트"]}},
          "country_ko": {"type": "string", "description": "국가 한국어 이름 (예: 프랑스)"},
@@ -205,9 +230,6 @@ TOOLS = [
     {"name": "search_wines", "description": "와인 이름·와이너리·품종·산지·국가 글자로 찾는다.",
      "input_schema": {"type": "object", "properties": {"query": {"type": "string"}, "limit": {"type": "integer"}},
                       "required": ["query"]}},
-    {"name": "similar_wines", "description": "어떤 와인(item_id)과 비슷한 와인을 찾는다.",
-     "input_schema": {"type": "object", "properties": {"item_id": {"type": "string"}, "n": {"type": "integer"}},
-                      "required": ["item_id"]}},
     {"name": "wine_detail", "description": "와인 하나의 자세한 정보(맛 수치, 향, 어울리는 음식, 평점, 가격).",
      "input_schema": {"type": "object", "properties": {"item_id": {"type": "string"}}, "required": ["item_id"]}},
     {"name": "my_records", "description": "로그인한 사용자의 와인 기록 요약 (좋아한 와인, 취향). 로그인 안 했으면 빈 결과.",
@@ -266,12 +288,8 @@ def _run_tool(name: str, args: dict, ctx: dict) -> object:
         if hits.empty:   # 한국어 품종·국가 이름이면 조건 추천으로 다시
             return _run_tool("recommend_wines", {"grapes_ko": [args.get("query", "")]}, ctx)
         return {"wines": _summary(items, hits.index)}
-    if name == "similar_wines":
-        iid = args.get("item_id")
-        if iid not in items.index:
-            return {"error": "모르는 item_id"}
-        sim = similar_to(items, iid, n=int(min(10, args.get("n") or 5)))
-        return {"base": items.at[iid, "wine_name"], "wines": _summary(items, sim.index)}
+    if name == "ask_spike":
+        return ask_spike(args, ctx)
     if name == "wine_detail":
         iid = args.get("item_id")
         if iid not in items.index:
@@ -300,20 +318,161 @@ def _run_tool(name: str, args: dict, ctx: dict) -> object:
     return {"error": f"모르는 도구 {name}"}
 
 
+# ---------- SPiKE 추천 에이전트 (A2A): 소믈리에의 ask_spike ----------
+SPIKE_N = 5                  # 소믈리에 카드 수
+NO_BASIS = ("취향의 기준이 없어요 (로그인 전이거나 기록이 없고, 좋아하는 와인도 말하지 않음). 조건만으로 찾으려면 "
+            "recommend_wines 를 쓰거나, 손님에게 좋아하는 와인을 물어보세요.")
+
+
+def _spike_conv() -> dict:
+    """이 손님의 SPiKE 추천 에이전트 대화 (contextId, 되묻기 중인 작업). 화면 세션마다 하나"""
+    try:
+        import streamlit as st
+        return st.session_state.setdefault("spike_conv", {})
+    except Exception:
+        return _CONV
+
+
+_CONV: dict = {}
+
+
+def _trained_user_id(user: dict | None) -> str | None:
+    """SPiKE 학습 데이터의 사용자 (미리 만든 계정, 아이디 = 데이터셋 사용자 ID)."""
+    name = (user or {}).get("username") or ""
+    return name if (user or {}).get("provider", "local") == "local" and re.fullmatch(r"USR_\d+", name) else None
+
+
+def _liked_items(history) -> tuple[list[str], list[float]]:
+    """내 기록의 좋아한 와인(4점 이상)과 가중치(점수-3), 가중치 큰 순 500개까지"""
+    if history is None or not getattr(history, "liked", None):
+        return [], []
+    top = sorted(history.liked, key=lambda i: -history.liked[i])[:500]
+    return top, [float(history.liked[i]) for i in top]
+
+
+def _candidates(conditions: str, items: pd.DataFrame, exclude: set[str]) -> tuple[list[str], str]:
+    """추천 에이전트가 되물은 조건 → 사이트가 거른 후보 id 와 설명 (chatbot 의 조건 읽기·거르기를 쓴다)"""
+    from lingering import chatbot
+    from lingering.settings import MIN_RATINGS_FOR_REC
+    ask = chatbot.parse(conditions)
+    pool, notes = chatbot.condition_pool(ask, items)
+    pool = pool[pool["n_ratings"] >= MIN_RATINGS_FOR_REC]
+    if ask.types:
+        pool = pool[pool["type_ko"].isin(ask.types)]
+    if ask.country:
+        pool = pool[pool["country"] == ask.country]
+    for k, v in ask.targets.items():         # 맛: 고른 값 ±1 안 (너무 적게 남으면 풀기)
+        sub = pool[(pool[f"f_{k}"] - v).abs() <= 1.0]
+        if len(sub) >= 5:
+            pool = sub
+    if ask.aromas:
+        sub = pool[pool["aroma_set"].map(lambda s: bool(s & ask.aromas))]
+        if len(sub) >= 5:
+            pool = sub
+    ids = [i for i in pool.sort_values("n_ratings", ascending=False).index if i not in exclude][:1000]
+    desc = ask.describe() or conditions
+    return ids, f"사이트 조건({desc})으로 거른 후보 {len(ids)}개" + (" · " + " ".join(notes) if notes else "")
+
+
+def _site_answer(asked: dict, items: pd.DataFrame, ctx: dict, sent_liked: bool) -> tuple[str | None, dict]:
+    """추천 에이전트의 되묻기에 사이트가 답할 수 있으면 (글, 데이터), 손님에게 물어야 하면 (None, {})"""
+    from lingering.recommender import search
+    needs = asked.get("needs", [])
+    if "candidates" in needs:
+        ids, desc = _candidates(asked.get("conditions", ""), items, ctx["exclude"])
+        return (desc, {"candidates": ids}) if ids else ("사이트에서 그 조건에 맞는 와인을 찾지 못했어요. 가진 것으로 답해 주세요.", {})
+    if "user_items" in needs:
+        found = []
+        for m in asked.get("mentions", []):
+            hit = search(items, m, n=1)
+            if not hit.empty:
+                found.append(hit.index[0])
+        if found:
+            return f"사이트 검색 결과: {', '.join(items.at[i, 'wine_name'] for i in found)}", {"user_items": found}
+        if asked.get("mentions"):
+            return "사이트에서 그 와인을 찾지 못했어요.", {}
+        liked, weights = _liked_items(ctx["history"])
+        if liked and not sent_liked:
+            return f"손님이 좋게 기록한 와인 {len(liked)}개예요.", {"user_items": liked, "user_item_weights": weights}
+    return None, {}
+
+
+def ask_spike(args: dict, ctx: dict) -> dict:
+    """소믈리에의 ask_spike: 손님의 말을 SPiKE 추천 에이전트(A2A)에 보내고, 되묻기에는 사이트가 먼저 답한다"""
+    from lingering import spike
+    items = ctx["items"]
+    conv = _spike_conv()
+    words = str(args.get("customer_words") or "").strip() or "추천해 줘"
+    liked_ids = [i for i in args.get("liked_item_ids") or [] if i in items.index]
+    similar = args.get("similar_to_item_id") if args.get("similar_to_item_id") in items.index else None
+    data, task = {}, conv.get("task_id")
+    if task is None:                                  # 새 작업: 기준이 될 참고 데이터
+        uid = _trained_user_id(ctx.get("user"))
+        pairs = dict(zip(*_liked_items(ctx["history"])))
+        for i in liked_ids:                           # 손님이 좋아한다고 말한 와인 (가중치 2 = 5점 기록과 같음)
+            pairs[i] = max(pairs.get(i, 0.0), 2.0)
+        liked = sorted(pairs, key=lambda i: -pairs[i])
+        weights = [pairs[i] for i in liked]
+        if not (uid or liked or similar):
+            return {"error": NO_BASIS}
+        data["n"] = SPIKE_N
+        if uid:
+            data["user_id"] = uid
+        if liked:
+            data["user_items"], data["user_item_weights"] = liked[:500], weights[:500]
+        if similar:
+            data["viewing_item"] = similar
+    elif liked_ids:                                   # 되묻기에 손님이 좋아하는 와인으로 답함
+        data["user_items"] = liked_ids
+    sent_liked = "user_items" in data
+    text, trace = words, []
+    try:
+        for _ in range(4):
+            r = spike.AgentClient().send(text, data, conv.get("context_id"), task)
+            trace.append({"state": r.state, "needs": r.data.get("needs")})
+            conv["context_id"], conv["task_id"] = r.context_id, None
+            if r.state != "input_required":
+                break
+            text, data = _site_answer(r.data, items, ctx, sent_liked)
+            if text is None:                          # 손님에게 물어야 함
+                conv["task_id"] = r.task_id
+                return {"question": r.text}
+            sent_liked = sent_liked or "user_items" in data
+            task = r.task_id
+        else:
+            return {"error": "추천 에이전트와 주고받다 끝내지 못했어요"}
+    except spike.SpikeDown:
+        conv["task_id"] = None
+        return {"error": "지금은 SPiKE 추천 에이전트에 닿지 않아요. recommend_wines 로 대신 골라 주세요."}
+    if r.state != "completed":
+        return {"error": r.text or "추천하지 못했어요"}
+    ids = [x["item_id"] for x in r.data.get("items", []) if x.get("item_id") in items.index]
+    ctx.setdefault("spike_trace", []).extend(trace)
+    if ids:
+        ctx["shown"] = ids[:5]                        # 카드는 바로 보인다 (show_wines 로 바꿀 수 있음)
+    return {"text": r.text, "wines": _summary(items, ids), "basis": r.data.get("basis"),
+            "shown_as_cards": len(ctx["shown"])}
+
+
 def sommelier(text: str, chat: list[dict], items: pd.DataFrame, beginner: bool, exclude: set[str],
-              history=None, entries: pd.DataFrame | None = None):
+              history=None, entries: pd.DataFrame | None = None, user: dict | None = None):
     """AI 소믈리에 한 번의 답. 실패하면 None."""
     if not available() or not _budget_ok():
         return None
     from lingering.chatbot import Reply
     ctx = {"items": items, "beginner": beginner, "exclude": exclude, "history": history,
-           "entries": entries, "shown": [], "contact": False}
+           "entries": entries, "shown": [], "contact": False, "user": user}
     msgs = []
     for m in chat[-8:]:
         if m.get("text"):
             msgs.append({"role": m["role"], "content": m["text"]})
     level = LEVELS[0] if beginner else LEVELS[1]
-    msgs.append({"role": "user", "content": f"[이용자 경험 수준: {level}] {text}"})
+    if user:
+        n_liked = len(getattr(history, "liked", {}) or {})
+        login = f"로그인함, 기록 {0 if entries is None else len(entries)}개 (좋아한 와인 {n_liked}개)"
+    else:
+        login = "로그인 안 함"
+    msgs.append({"role": "user", "content": f"[이용자 경험 수준: {level} · {login}] {text}"})
     try:
         for _ in range(6):   # 도구 호출은 최대 6번
             res = _create(max_tokens=900, system=SOMMELIER_SYSTEM, tools=TOOLS, messages=msgs)
@@ -331,6 +490,9 @@ def sommelier(text: str, chat: list[dict], items: pd.DataFrame, beginner: bool, 
     except Exception as e:
         _set_err(e)
         return None
+    # 도구를 부르지 않고 글에 "show_wines([...])" 처럼 적은 부분은 지운다 (카드는 ctx["shown"] 으로 보인다)
+    answer = re.sub(r"`*show_wines\s*\((?:[^()]|\([^()]*\))*\)`*", "", answer)
+    answer = re.sub(r"\n{3,}", "\n\n", answer).strip()
     if not answer and not ctx["shown"]:
         return None
     return Reply(answer or "이 와인들을 골라 봤어요.", ctx["shown"], show_contact=ctx["contact"], source="agent")

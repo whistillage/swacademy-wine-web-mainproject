@@ -142,12 +142,11 @@ def evaluate(uid: str, a, items: pd.DataFrame, exp: dict, inter: pd.DataFrame, t
     prof = build_profile(entries, items)
     pref = Preference(beginner=(level == "입문자"))
     plat = recommend(items, pref, "similar", n=max(NS), history=prof)
-    real_model = spike.model
-    spike.model = lambda: None
+    spike.SPIKE_ON = False          # SPiKE 를 끈 앱 (맛 기반만)
     try:
         plat0 = recommend(items, pref, "similar", n=max(NS), history=prof)
     finally:
-        spike.model = real_model
+        spike.SPIKE_ON = True
 
     # 2) 같은 후보 범위에서 모델 단독·인기순
     cand = items[(items["n_ratings"] >= MIN_RATINGS_FOR_REC) & ~items.index.isin(prof.tasted)]

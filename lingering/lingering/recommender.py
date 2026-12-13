@@ -1,6 +1,7 @@
-"""추천 로직. 맛 특성 기반(콘텐츠 기반) + SPiKE 모델(있으면, spike.py).
-- 내 기록 반영: SPiKE fold-in(좋아한 와인 벡터 평균)으로 개인화, 모델이 모르는 와인은 맛 기반 친밀도로 대신
-- 비슷한 와인: 맛·품종 유사도와 SPiKE 와인 벡터 코사인을 섞는다
+"""추천 로직. 맛 특성 기반(콘텐츠 기반) + SPiKE 점수 (SPiKE MCP 서버의 score_items, spike.py).
+- 내 기록 반영: SPiKE 점수(좋아한 와인 기준)로 개인화, 모델이 모르는 와인은 맛 기반 친밀도로 대신
+- 비슷한 와인: 맛·품종 유사도와 SPiKE 와인 벡터 내적을 섞는다
+- SPiKE 쪽에 닿지 않으면 맛 기반으로만 (화면에 알림)
 
 - recommend(): 메인 화면 추천 5개. mode = 'similar'(취향과 비슷한) | 'different'(색다른)
 - similar_to(): 상세 화면 아래의 '이 와인과 비슷한 와인'
@@ -156,20 +157,17 @@ def recommend(items: pd.DataFrame, p: Preference, mode: str = "similar", n: int 
         if history is not None and history.usable:
             from lingering.personal import affinity
             aff, liked_name = affinity(w, items, history)
-            m = spike.model()
-            u = m.user_vector(history.liked) if m is not None else None
-            if u is not None:
-                # SPiKE fold-in. 모델이 아는 와인: 모델 백분위 80% + 맛 친밀도 20% (싫어한 와인 반영)
+            # SPiKE 점수 (MCP score_items, 좋아한 와인 = user_items, 점수-3 = 가중치)
+            raw = spike.history_scores(history.liked, w.index)
+            if raw is not None and raw.notna().any():
+                # 모델이 아는 와인: 모델 백분위 80% + 맛 친밀도 20% (싫어한 와인 반영)
                 # 모르는 와인: 맛 친밀도 백분위만 (조금 깎아서)
-                sp = spike.pct(m.scores(u, w.index))
+                sp = spike.pct(raw)
                 ap = spike.pct(aff)
                 personal = (0.8 * sp + 0.2 * ap).where(sp.notna(), 0.9 * ap)
                 score = (1 - SPIKE_WEIGHT) * score + SPIKE_WEIGHT * personal
-                near_id, near_cos = m.nearest_liked(history.liked, w.index)
                 by_model = sp.notna()
-                liked_name = pd.Series([history.names.get(i, items.at[i, "wine_name"]) if i else "" for i in near_id],
-                                       index=w.index).where((near_cos >= 0.5) & by_model, liked_name)
-            else:
+            else:   # SPiKE 를 쓸 수 없음: 맛 친밀도만
                 score = 0.60 * score + 0.40 * _norm(aff)
         out = w.assign(score=score, sim=sim, ease=ease, liked_name=liked_name, by_model=by_model)
         out = out.sort_values("score", ascending=False, kind="stable")
@@ -177,6 +175,14 @@ def recommend(items: pd.DataFrame, p: Preference, mode: str = "similar", n: int 
             out = hidden_slot(out, n, popular_ids(items))
         else:
             out = out.head(n).assign(hidden=False, hidden_slot=False, hidden_pick=False)
+        if history is not None and history.usable and out["by_model"].any():
+            # 추천 이유 "좋아한 ○○와 닮았어요": 보여 줄 와인과 가장 닮은(코사인 0.5 이상) 좋아한 와인
+            near = spike.nearest_liked(history.liked, out.index[out["by_model"].astype(bool)])
+            if near is not None:
+                near_id, near_cos = near
+                for i in near_id.index:
+                    if near_id[i] and near_cos[i] >= 0.5:
+                        out.at[i, "liked_name"] = history.names.get(near_id[i], items.at[near_id[i], "wine_name"])
         def short(name: str, k: int = 16) -> str:
             return name if len(name) <= k else name[:k - 1] + "…"
         out["reason"] = ["덜 알려졌지만 취향에 잘 맞아요" if r.hidden_slot
@@ -259,9 +265,9 @@ def similar_to(items: pd.DataFrame, item_id: str, n: int = N_RECS) -> pd.DataFra
     aroma = w["aroma_set"].map(lambda s: len(a0 & s) / max(1, len(a0 | s)))
     score = (0.50 * taste + 0.15 * same_type + 0.20 * grape + 0.04 * same_country
              + 0.04 * same_region + 0.03 * same_winery + 0.04 * aroma)
-    m = spike.model()
-    if m is not None and m.has(item_id):   # SPiKE 와인 벡터 코사인 (같이 좋아한 패턴)
-        cp = spike.pct(m.cosine_to(item_id, w.index))
+    raw = spike.similar_scores(item_id, w.index)   # SPiKE 와인 벡터 내적 (MCP score_items, 같이 좋아한 패턴)
+    if raw is not None and raw.notna().any():
+        cp = spike.pct(raw)
         score = ((1 - SPIKE_SIMILAR_WEIGHT) * spike.pct(score) + SPIKE_SIMILAR_WEIGHT * cp).fillna(
             (1 - SPIKE_SIMILAR_WEIGHT) * spike.pct(score))
     out = w.assign(score=score).sort_values("score", ascending=False).head(n).copy()

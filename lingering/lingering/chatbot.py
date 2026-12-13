@@ -188,6 +188,20 @@ def pick_wines(ask: Ask, items: pd.DataFrame, beginner: bool, exclude: set[str],
         if not hit.empty:
             base = hit.index[0]
             return similar_to(items, base, n=n), [], base
+    pool, notes = condition_pool(ask, items)
+    p = Preference(types=ask.types, targets=dict(ask.targets), aromas=set(ask.aromas), country=ask.country,
+                   beginner=beginner or ask.easy)
+    recs = recommend(items, p, "similar", n=n, exclude=exclude, history=history, candidates=pool)
+    if recs.empty and (ask.country or ask.types):
+        notes.append("조건이 좁아 국가·종류 조건을 풀어서 골랐어요.")
+        p = Preference(targets=dict(ask.targets), aromas=set(ask.aromas), beginner=beginner or ask.easy)
+        recs = recommend(items, p, "similar", n=n, exclude=exclude, history=history, candidates=pool)
+    return recs, notes, None
+
+
+def condition_pool(ask: Ask, items: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """품종·음식·가격 조건으로 후보를 좁힌다 (맞는 와인이 너무 적으면 그 조건은 풀고 안내 문장을 남긴다).
+    종류·국가·맛은 recommend()가 거르거나 점수로 쓴다."""
     pool = items
     notes = []
     if ask.grapes:
@@ -210,14 +224,7 @@ def pick_wines(ask: Ask, items: pd.DataFrame, beginner: bool, exclude: set[str],
             pool = sub
         else:
             notes.append("가격 정보가 있는 와인 중에는 조건에 맞는 게 없어 가격 조건은 빼고 골랐어요.")
-    p = Preference(types=ask.types, targets=dict(ask.targets), aromas=set(ask.aromas), country=ask.country,
-                   beginner=beginner or ask.easy)
-    recs = recommend(items, p, "similar", n=n, exclude=exclude, history=history, candidates=pool)
-    if recs.empty and (ask.country or ask.types):
-        notes.append("조건이 좁아 국가·종류 조건을 풀어서 골랐어요.")
-        p = Preference(targets=dict(ask.targets), aromas=set(ask.aromas), beginner=beginner or ask.easy)
-        recs = recommend(items, p, "similar", n=n, exclude=exclude, history=history, candidates=pool)
-    return recs, notes, None
+    return pool, notes
 
 
 def wine_reply(ask: Ask, items: pd.DataFrame, beginner: bool, exclude: set[str], history=None, n: int = 5) -> Reply:
@@ -271,8 +278,8 @@ def rule_reply(text: str, items: pd.DataFrame, beginner: bool, exclude: set[str]
 
 
 def reply(text: str, chat: list[dict], items: pd.DataFrame, beginner: bool, exclude: set[str], history=None,
-          entries: pd.DataFrame | None = None) -> Reply:
-    """AI 소믈리에(도구를 쓰는 Claude 에이전트) → 안 되면 규칙 기반."""
+          entries: pd.DataFrame | None = None, user: dict | None = None) -> Reply:
+    """AI 소믈리에(도구를 쓰는 Claude 에이전트, 취향 추천은 SPiKE 추천 에이전트에 A2A로) → 안 되면 규칙 기반."""
     from lingering import agent
-    r = agent.sommelier(text, chat, items, beginner, exclude, history, entries)
+    r = agent.sommelier(text, chat, items, beginner, exclude, history, entries, user)
     return r if r is not None else rule_reply(text, items, beginner, exclude, history)

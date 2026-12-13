@@ -77,9 +77,9 @@ SHOW_REF_PRICE = True
 FX_TTL_SEC = 12 * 3600           # 환율을 다시 가져오는 간격
 FX_FALLBACK_USD_KRW = 1400.0     # 환율 API에 못 닿을 때 쓰는 값. secrets.toml [fx] usd_krw 로 고정할 수도 있음
 
-# ---------- SPiKE 모델 (모델팀 export) ----------
-# tools/install_model.py 가 export zip 에서 필요한 파일만 이 폴더에 넣는다. 없으면 맛 기반 추천만 쓴다
-MODEL_DIR = Path(os.getenv("LINGERING_MODEL_DIR", APP_ROOT / "model" / "spike_v1"))
+# ---------- SPiKE (추천 서버) ----------
+# SPiKE 점수는 SPiKE MCP 서버에서 받는다 (spike.py, 환경 변수 SPIKE_KEY, SPIKE_MCP_URL, SPIKE_AGENT_URL).
+# 닿지 않거나 끄면(False) 맛 기반 추천만 쓴다
 SPIKE_ON = True
 SPIKE_WEIGHT = 0.55        # 내 기록 반영 추천에서 SPiKE 개인화 점수의 비중 (나머지는 지금 고른 맛 조건)
 SPIKE_SIMILAR_WEIGHT = 0.5  # 상세 화면 '비슷한 와인'에서 SPiKE 와인-와인 유사도의 비중

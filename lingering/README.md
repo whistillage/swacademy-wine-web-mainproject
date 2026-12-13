@@ -123,13 +123,17 @@ streamlit run app.py
 
 | 기능 | 위치 | 코드 | 키 없을 때 |
 |---|---|---|---|
-| AI 소믈리에 | 도우미 | `agent.sommelier` — Claude가 도구(`recommend_wines`, `search_wines`, `similar_wines`, `wine_detail`, `my_records`, `show_wines`, `contact_operator`)로 앱 데이터만 써서 추천. 막연한 요청엔 한 번 되묻기 | `chatbot.rule_reply` |
+| AI 소믈리에 | 도우미 | `agent.sommelier` — Claude가 도구(`ask_spike`, `recommend_wines`, `search_wines`, `wine_detail`, `my_records`, `show_wines`, `contact_operator`)로 추천. 취향이 기준인 추천(로그인 기록, 좋아한다고 말한 와인, "○○ 같은 와인")은 `ask_spike`로 **SPiKE 추천 에이전트(A2A)** 에 묻고, 취향 없이 조건만으로 찾을 때는 `recommend_wines`(앱 추천). 막연한 요청엔 한 번 되묻기 | `chatbot.rule_reply` |
 | 노트 코치 | 기록 창 ✨ 버튼 | `notecoach.coach` → `agent.note_coach` (노트 다듬기 + 맛·향·음식 JSON) | `notecoach.rule_coach` (낱말 규칙, 노트 문장은 그대로) |
 | 라벨 사진 인식 | 검색 화면, 도우미, 기록 창 | `agent.read_label` (Claude 비전) → `labels.match_label` (이름 0.5 + 생산자 0.35 + 품종·산지 0.15) | 안내 문구만 표시 |
 
 - 와인 이름·평점·가격은 언제나 도구 결과(앱 데이터)에서만 나오고, `show_wines`에 없는 id는 버립니다.
 - 사진은 저장하지 않고 1280px로 줄여 보냅니다. 개인정보처리방침의 처리 위탁 표에 Anthropic 항목이 있습니다.
 - 비용: Haiku 기준 소믈리에 한 번은 보통 2~4번 호출입니다. 공개 운영 전 Anthropic 콘솔에서 월 사용 한도를 걸어 두세요.
+- **ask_spike (SPiKE 추천 에이전트, A2A 1.0)**: 손님의 말 그대로 + 기준(미리 만든 계정 USR_… 은 `user_id`, 좋아한 와인과
+  가중치, "○○ 같은" 기준 와인 `viewing_item`)을 보냅니다. 추천 에이전트가 되물으면 사이트가 먼저 답합니다: 조건(가격·종류·음식·
+  품종·맛) → `chatbot.parse` 와 `condition_pool` 로 거른 후보, 말 속의 와인 → 검색 결과, 기준 → 좋아한 와인. 그 밖의 질문은
+  소믈리에가 손님에게 전합니다. 기준이 하나도 없으면 도구 오류로 돌려 `recommend_wines` 를 쓰게 합니다. 받은 와인은 바로 카드로 보입니다.
 - **운영자 문의**: 도우미 화면의 양식으로 받은 문의는 DB의 `inquiries` 표에 쌓입니다. 확인은 Supabase 대시보드(Table editor → inquiries) 또는
   `python -c "from lingering import db; print(db.list_inquiries())"` (lingering 폴더에서)로 합니다. 운영자 연락처는 `settings.py`의 `OPERATOR_EMAIL`, `OPERATOR_PHONE`.
 - **바닥글 (모든 화면 아래)**: 개인정보처리방침·이용약관 링크, 문의, 데이터 출처(X-Wines, WineEnthusiast, 국내 가격, SPiKE), 음주 경고.
@@ -147,21 +151,21 @@ streamlit run app.py
 
 ## 추천 방식 (lingering/recommender.py)
 
-맛 특성 기반(콘텐츠 기반)에, 모델팀이 학습한 **SPiKE 모델**(있으면)을 더합니다.
+맛 특성 기반(콘텐츠 기반)에, 모델팀이 학습한 **SPiKE 모델**의 점수를 더합니다. SPiKE 점수는 앱 안에 모델 파일을 두지 않고
+**SPiKE 추천 서버**(MCP 서버의 `score_items`)에서 받습니다 (「SPiKE 사이트 호출 안내서」).
 
-### SPiKE 모델 적용 (lingering/spike.py)
-설치: 모델팀 export zip 을 받으면 아래 한 줄. sha256 검사, `sample_scores.csv` 재현, 앱 카탈로그와 겹침 확인 후
-앱에 필요한 3개 파일(`manifest.json`, `item_emb.f32`, `item_ids.txt`)만 `lingering/model/spike_v1/`에 넣습니다.
-```
-python tools\install_model.py 경로\export_wine_v1.zip
-```
-- **내 기록 반영**: 좋아한 와인(4점 이상)의 아이템 벡터를 (점수−3) 가중 평균해 '내 벡터'를 만들고(fold-in) 후보와 내적합니다.
-  학습에 없던 앱 사용자도 기록 1개부터 바로 쓸 수 있습니다. 개인화 점수 = 모델 백분위 0.8 + 맛 친밀도 백분위 0.2
+### SPiKE 연결 (lingering/spike.py)
+- 서버 주소와 키는 환경 변수 `SPIKE_KEY`(사이트 접근 키 `spk_wine_…`, git에 올리지 않음), `SPIKE_MCP_URL`, `SPIKE_AGENT_URL`.
+  docker compose 로 띄우면 컨테이너 안에서 `host.docker.internal:9301`(MCP), `:9302`(추천 에이전트)를 부릅니다 (`extra_hosts`).
+  키는 이 폴더의 `.env` 에 `SPIKE_KEY=…` 로 둡니다.
+- **내 기록 반영**: 좋아한 와인(4점 이상)을 `user_items`, (점수−3)을 `user_item_weights` 로 보내면 서버가 그 벡터들을 가중 평균해
+  후보와 내적합니다 (예전 앱 안 fold-in 과 같은 계산, 점수 차이 0.0000005 확인). 개인화 점수 = 모델 백분위 0.8 + 맛 친밀도 백분위 0.2
   (싫어한 와인 반영), 최종 = 지금 고른 맛 조건 0.45 + 개인화 0.55 (`SPIKE_WEIGHT`). 모델이 모르는 와인은 맛 친밀도만 씁니다.
-- **이 와인과 비슷한 와인**: 맛·품종 점수 백분위 0.5 + SPiKE 와인 벡터 코사인 백분위 0.5 (`SPIKE_SIMILAR_WEIGHT`).
+- **추천 이유 "좋아한 ○○와 닮았어요"**: 보여 줄 와인과 좋아한 와인의 코사인 (서버의 내적과 벡터 길이로 계산, 0.5 이상일 때).
+- **이 와인과 비슷한 와인**: 맛·품종 점수 백분위 0.5 + SPiKE 와인 벡터 **내적** 백분위 0.5 (`SPIKE_SIMILAR_WEIGHT`).
+  예전에는 코사인이었고, 순위 상관은 0.993 (앞 20개 중 16개 같음).
 - 숨은 와인 한 자리는 그대로 적용됩니다 (SPiKE도 인기 와인 쏠림이 강해서 필요합니다).
-- 모델 폴더가 없거나 파일이 깨졌으면 자동으로 예전(맛 기반) 방식으로 동작합니다. 끄려면 `settings.SPIKE_ON = False`.
-- 사용자 벡터(`user_emb.f32`)는 X-Wines 사용자용이라 앱에 넣지 않습니다.
+- SPiKE 서버에 닿지 않으면(2초) 맛 기반 방식으로 동작하고 화면에 알립니다. 끄려면 `settings.SPIKE_ON = False`.
 - 라이선스: v1 모델은 WineEnthusiast(CC BY-NC-SA 4.0)에서 뽑은 정보로 학습했으므로 비상업적 서비스에서만 씁니다.
 - 비교 평가: `python scripts\14_eval_app_spike.py 경로\export_wine_v1.zip` (앱 카탈로그 기준, 맛 기반 vs SPiKE vs 섞은 식).
 
@@ -195,6 +199,7 @@ python tools\install_model.py 경로\export_wine_v1.zip
 ### 데이터셋 사용자 1명으로 플랫폼 재현 확인 (tools/replay_user.py)
 사용자 한 명의 평점 기록을 시간순으로 나눠 앞부분을 '내 와인 기록'으로 앱에 넣고, 앱과 같은 코드로 추천한 뒤
 뒷부분(실제로 나중에 마신 와인)을 맞히는지 봅니다. 앱 방식 · SPiKE 끈 앱 · fold-in 단독 · 모델 사용자 벡터 · 인기순을 함께 비교합니다.
+SPiKE 추천 서버를 켜고 `SPIKE_KEY`를 둔 상태에서 실행합니다 ('SPiKE 끈 앱'은 `settings.SPIKE_ON`을 잠시 끄고 계산합니다).
 ```
 python tools\replay_user.py 경로\export_wine_v1.zip --user USR_1355729 --create-account
 python tools\replay_user.py 경로\export_wine_v1.zip --many 200

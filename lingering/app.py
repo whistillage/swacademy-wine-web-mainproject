@@ -24,6 +24,7 @@ from lingering.ui import (STAR, abv_score, image_box_html, price_html, stars, ar
                           wine_image)
 from lingering import chatbot
 from lingering import fx
+from lingering import spike
 from lingering.settings import FX_TTL_SEC, SHOW_REF_PRICE
 from lingering.content import CONTACT_TEXT, GUIDE_ADVANCED, GUIDE_BASIC, HELP_INTRO, HOWTO, POLICY_MD
 
@@ -133,6 +134,13 @@ def open_wine(item_id: str) -> None:
 def back_home() -> None:
     st.session_state["item"] = None
     st.session_state["view"] = "home"
+    st.query_params.clear()
+
+
+def back_to_chat() -> None:
+    """도우미의 카드에서 '자세히'로 연 상세 → 도우미 (대화는 그대로 남아 있다)"""
+    st.session_state["item"] = None
+    st.session_state["view"] = "chat"
     st.query_params.clear()
 
 
@@ -839,6 +847,8 @@ def main_view() -> None:
             sub = "익숙한 맛에서 한 걸음 벗어난 추천" if different else "고른 조건과 가까운 순서 · 조건을 바꾸면 바로 바뀌어요"
             st.markdown(f'<div class="lg-section-h" style="margin-top:0"><div class="lg-sh-t">{esc(title)}</div><span>{esc(sub)}</span></div>',
                         unsafe_allow_html=True)
+            if history and spike.down():
+                st.caption("지금은 SPiKE 추천 서버에 닿지 않아 내 기록의 맛 취향으로만 골랐어요.")
             if recs.empty:
                 st.warning("조건에 맞는 와인이 없어요. 별점이나 산지 조건을 넓혀 보세요.")
             else:
@@ -869,7 +879,12 @@ def detail_view(item_id: str) -> None:
     w = items.loc[item_id]
     st.markdown(f'<div class="lg-crumb">홈<span class="lg-sep">›</span>{esc(w["type_ko"])}<span class="lg-sep">›</span><b>{esc(w["wine_name"])}</b></div>',
                 unsafe_allow_html=True)
-    st.button("← 목록으로", key="pd_back", type="tertiary", on_click=back_home)
+    if st.session_state.get("view") == "chat":   # 도우미의 카드에서 열었으면 도우미로 돌아가는 버튼을 먼저, 한 줄에 붙여서
+        with st.container(horizontal=True, gap="small"):
+            st.button("← 도우미로 돌아가기", key="pd_back_chat", type="tertiary", on_click=back_to_chat)
+            st.button("목록으로", key="pd_back", type="tertiary", on_click=back_home)
+    else:
+        st.button("← 목록으로", key="pd_back", type="tertiary", on_click=back_home)
 
     vt = vintages[vintages["item_id"] == item_id].copy()
     vt["is_year"] = vt["vintage"].str.isdigit()
@@ -1056,7 +1071,10 @@ def detail_view(item_id: str) -> None:
                 st.caption("빈티지를 고르면 그해 평점을 볼 수 있어요.")
 
     section_head("이 와인과 비슷한 와인", "맛·품종·산지와 함께 좋아한 패턴이 가까운 순서")
-    render_cards(similar_to(items, item_id), "sim")
+    sims = similar_to(items, item_id)
+    if spike.down():
+        st.caption("지금은 SPiKE 추천 서버에 닿지 않아 맛·품종·산지로만 골랐어요.")
+    render_cards(sims, "sim")
 
 
 # ---------- 내 와인 기록 ----------
@@ -1242,11 +1260,18 @@ def chat_send(text: str) -> None:
         hist = build_profile(ent, items) if len(ent) else None
         exclude = set(hist.tasted) if hist is not None else set()
     r = chatbot.reply(text, chat, items, beginner, exclude, hist if (hist is not None and hist.usable) else None,
-                      entries=ent)
+                      entries=ent, user=u)
     chat.append({"role": "user", "text": text})
     chat.append({"role": "assistant", "text": r.text, "wines": r.wine_ids, "contact": r.show_contact})
     if r.show_contact:
         st.session_state["contact_open"] = True
+
+
+def _send_suggestion() -> None:
+    pick = st.session_state.get("chat_suggest")
+    if pick:
+        st.session_state["chat_suggest"] = None
+        chat_send(pick)
 
 
 def chat_view() -> None:
@@ -1275,11 +1300,8 @@ def chat_view() -> None:
                                     unsafe_allow_html=True)
                         st.button("자세히", key=f"cw{i}_{j}", on_click=open_wine, args=(wid,), width="stretch")
     if not chat:
-        pick = st.pills("예시 질문", SUGGESTIONS, key="chat_suggest", label_visibility="collapsed")
-        if pick:
-            st.session_state["chat_suggest"] = None
-            chat_send(pick)
-            st.rerun()
+        # 고른 예시 질문은 콜백에서 보낸다 (그린 뒤에는 위젯 값을 바꿀 수 없음: Streamlit 1.68)
+        st.pills("예시 질문", SUGGESTIONS, key="chat_suggest", label_visibility="collapsed", on_change=_send_suggestion)
     with st.expander("📷 라벨 사진으로 와인 찾기"):
         label_panel("c_label")
     with st.expander("운영자에게 문의하기", expanded=st.session_state.get("contact_open", False)):
@@ -1384,6 +1406,6 @@ else:
 
 if st.session_state.get("view") != "chat" or st.session_state.get("item") in items.index:   # 도우미 화면엔 바닥글 없음
     footer()
-if st.session_state.get("view") != "chat":   # 오른쪽 아래 떠 있는 도우미 버튼
+if st.session_state.get("view") != "chat" or st.session_state.get("item") in items.index:   # 오른쪽 아래 도우미 버튼
     with st.container(key="lg_chatfab"):
         st.button("💬 도우미", key="chatfab_btn", on_click=open_view, args=("chat",))
