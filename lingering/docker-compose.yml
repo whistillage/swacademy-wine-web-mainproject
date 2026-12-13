@@ -1,4 +1,4 @@
-# 팀원 공유용: 이 폴더(lingering)에서  docker compose up --build  →  http://localhost:8501
+# 팀원 공유용: 이 폴더(lingering)에서  docker compose up --build  →  http://localhost:8301
 #  - db  : PostgreSQL 16. 처음 뜰 때 db/init.sql(표) → db/02_trained_users.sql.gz(SPiKE 학습 사용자 계정·와인 기록)를 실행한다
 #          로그인: 아이디 = 데이터셋 사용자 ID (예: USR_1000004), 비밀번호 wine1234 (모든 계정 같음)
 #  - app : 설렘 앱 (와인 데이터 deploy_data + SPiKE 모델 포함)
@@ -15,7 +15,7 @@ services:
       - ./db/02_trained_users.sql.gz:/docker-entrypoint-initdb.d/02_trained_users.sql.gz:ro
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "5433:5432"     # DB 도구(DBeaver 등)로 볼 때: localhost:5433, seollem / seollem
+      - "8302:5432"     # DB 도구(DBeaver 등)로 볼 때: localhost:8302, seollem / seollem
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U seollem -d seollem"]
       interval: 3s
@@ -27,7 +27,7 @@ services:
     build: .
     image: seollem-app
     ports:
-      - "8501:8080"
+      - "8301:8080"     # 바깥 포트: 시연에서 다른 사이트와 안 겹치게 83xx (secrets.toml 의 redirect_uri 도 8301)
     environment:
       DATABASE_URL: postgresql://seollem:seollem@db:5432/seollem
       LINGERING_REQUIRE_DB: "1"

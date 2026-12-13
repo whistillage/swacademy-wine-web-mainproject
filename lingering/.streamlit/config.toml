@@ -7,3 +7,8 @@ font = "sans serif"
 
 [client]
 toolbarMode = "minimal"
+
+[server]
+# 로컬로 켤 때(streamlit run app.py)의 포트. docker 와 같은 8301 이라 구글 로그인 redirect_uri 하나로 된다
+# (docker 안에서는 Dockerfile 의 --server.port=8080 이 이 값보다 우선한다)
+port = 8301

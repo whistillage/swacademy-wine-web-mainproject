@@ -27,14 +27,14 @@ cd lingering
 streamlit run app.py
 ```
 
-브라우저가 열리지 않으면 http://localhost:8501 로 들어갑니다.
+브라우저가 열리지 않으면 http://localhost:8301 로 들어갑니다.
 
 ## 로고
 
 - 기본 로고는 **설렘과 기다림** 워드마크입니다. 영문 `SEOLLEM & GIDARIM`(Cinzel) 아래 얇은 나눔 줄과 한글 `설렘과 기다림`(Noto Serif KR)을 놓은 와인 라벨 구성이며, 와인잔은 쓰지 않습니다.
 - 로고 뒤에는 흑백 와인 셀러 사진(`lingering/brand/cellar.jpg`, 가로 960px 흑백)이 아주 옅게 깔리고 가장자리는 흐리게 사라집니다. 다른 사진으로 바꾸려면 같은 이름으로 덮어쓰면 됩니다. 진하기는 `lingering/settings.py`의 `BACKDROP_OPACITY`(기본 0.12, 0이면 끔)로 조절합니다.
 - 예전 Lingering 로고(와인잔 포함)로 돌아가려면 `lingering/settings.py`의 `LOGO_FONT`를 `"B · Fraunces 굵은 이탤릭"`으로 바꿉니다. 아래 설명은 그 예전 로고에 관한 것입니다.
-- 글꼴 고르기: 주소 끝에 `?fonts=1`을 붙이면(예: http://localhost:8501/?fonts=1) 왼쪽에 후보 A~G가 나와 바꿔 가며 볼 수 있습니다.
+- 글꼴 고르기: 주소 끝에 `?fonts=1`을 붙이면(예: http://localhost:8301/?fonts=1) 왼쪽에 후보 A~G가 나와 바꿔 가며 볼 수 있습니다.
   정한 후보 이름을 `lingering/settings.py`의 `LOGO_FONT`에 적습니다. 후보 목록은 `lingering/logo.py`의 `LOGO_STYLES`.
 - 와인잔: 입구가 넓은 버건디형 잔의 볼과 스템 윗부분 1/3만 그리고, 스템 끝은 흐려집니다. 글자 'ing' 뒤에 반투명하게 놓여 담긴 와인이 글자를 받칩니다.
 - 직접 찍은 잔 사진으로 바꾸기:
@@ -87,7 +87,7 @@ streamlit run app.py
 1. Google Cloud 콘솔(console.cloud.google.com)에서 프로젝트를 만듭니다.
 2. OAuth 동의 화면(Google 인증 플랫폼)을 설정합니다. 앱 이름은 Lingering, 사용자 유형은 '외부'로 둡니다.
    '테스트' 상태에서는 테스트 사용자로 등록한 Google 계정만 로그인할 수 있으니, 팀원 계정을 테스트 사용자로 추가하거나 앱을 게시합니다.
-3. OAuth 클라이언트 ID를 만듭니다. 유형은 '웹 애플리케이션'이고, 승인된 리디렉션 URI에 `http://localhost:8501/oauth2callback`을 넣습니다.
+3. OAuth 클라이언트 ID를 만듭니다. 유형은 '웹 애플리케이션'이고, 승인된 리디렉션 URI에 `http://localhost:8301/oauth2callback`을 넣습니다.
 4. 만들어진 클라이언트 ID와 클라이언트 보안 비밀번호를 복사합니다.
 5. `lingering\.streamlit\secrets.toml.example`을 `secrets.toml`로 복사하고 값을 채웁니다. `cookie_secret`은 아래로 만든 값을 넣습니다.
    ```
@@ -258,16 +258,16 @@ python tools\export_trained_users_sql.py <interaction_meta.csv> --password 다�
 **실행 (lingering 폴더)**
 ```
 python tools\prepare_deploy.py                   # (처음 한 번) 이미지에 넣을 와인 데이터 → deploy_data
-docker compose up --build                         # → http://localhost:8501
+docker compose up --build                         # → http://localhost:8301
 docker compose down                               # 끄기 (DB 데이터는 남음)
 docker compose down -v                            # DB까지 지우기 → 다음 up 때 초기 데이터로 새로 시작
 ```
 - `init.sql`·`02_trained_users.sql.gz`는 DB 볼륨이 비어 있을 때만 실행됩니다. 바꿨으면 `down -v` 후 `up`.
-- DB를 직접 보려면 DBeaver 등으로 `localhost:5433`, DB·사용자·비밀번호 모두 `seollem` (각자 PC 안에서만 쓰는 값).
+- DB를 직접 보려면 DBeaver 등으로 `localhost:8302`, DB·사용자·비밀번호 모두 `seollem` (각자 PC 안에서만 쓰는 값).
 - AI 기능: lingering 폴더의 `.env`에 `ANTHROPIC_API_KEY=...` (GitHub에 올라가지 않음).
 - Google 로그인: 위 'Google 로그인 설정'대로 `.streamlit\secrets.toml`을 만들고 `docker compose restart app`.
   앱 컨테이너는 `.streamlit` 폴더를 그대로 연결해서 읽고, `.dockerignore`로 `secrets.toml`은 이미지에 넣지 않습니다.
-  `redirect_uri`는 `http://localhost:8501/oauth2callback`(앱 주소의 포트 8501 기준)입니다.
+  `redirect_uri`는 `http://localhost:8301/oauth2callback`(앱 주소의 포트 8301 기준, 로컬로 켜도 docker 로 켜도 8301)입니다.
 - 팀원에게 줄 것: GitHub 저장소(코드 · `deploy_data` · 모델 · `db/init.sql` · `db/02_trained_users.sql.gz`)뿐입니다. 팀원은 `docker compose up --build`.
 - 모두가 하나의 DB를 실시간으로 함께 쓰려면 app 의 `DATABASE_URL`을 Supabase 주소로 바꾸고 db 서비스를 빼면 됩니다.
 
