@@ -320,6 +320,10 @@ def _run_tool(name: str, args: dict, ctx: dict) -> object:
 
 # ---------- SPiKE 추천 에이전트 (A2A): 소믈리에의 ask_spike ----------
 SPIKE_N = 5                  # 소믈리에 카드 수
+# SPiKE 추천 에이전트를 쓸 수 없을 때 (꺼짐, 키 오류, 에이전트의 실패): 앱 데이터로 대신 고르되 손님에게 알린다
+SPIKE_FALLBACK = ("recommend_wines 로 대신 골라 주세요. 그때는 도구를 다 부른 뒤 손님에게 보이는 마지막 답 글의 첫 문장을 "
+                  "\"지금은 맞춤 추천을 쓸 수 없어서 맛과 품종 같은 조건으로 골랐어요\"처럼 대신 골랐다는 것과 그 기준을 알리는 "
+                  "한 줄로 시작해 주세요.")
 NO_BASIS = ("취향의 기준이 없어요 (로그인 전이거나 기록이 없고, 좋아하는 와인도 말하지 않음). 조건만으로 찾으려면 "
             "recommend_wines 를 쓰거나, 손님에게 좋아하는 와인을 물어보세요.")
 
@@ -443,9 +447,9 @@ def ask_spike(args: dict, ctx: dict) -> dict:
             return {"error": "추천 에이전트와 주고받다 끝내지 못했어요"}
     except spike.SpikeDown:
         conv["task_id"] = None
-        return {"error": "지금은 SPiKE 추천 에이전트에 닿지 않아요. recommend_wines 로 대신 골라 주세요."}
+        return {"error": "지금은 SPiKE 추천 에이전트에 닿지 않아요. " + SPIKE_FALLBACK}
     if r.state != "completed":
-        return {"error": r.text or "추천하지 못했어요"}
+        return {"error": (r.text or "추천하지 못했어요") + " " + SPIKE_FALLBACK}
     ids = [x["item_id"] for x in r.data.get("items", []) if x.get("item_id") in items.index]
     ctx.setdefault("spike_trace", []).extend(trace)
     if ids:
@@ -473,9 +477,11 @@ def sommelier(text: str, chat: list[dict], items: pd.DataFrame, beginner: bool, 
     else:
         login = "로그인 안 함"
     msgs.append({"role": "user", "content": f"[이용자 경험 수준: {level} · {login}] {text}"})
+    said = ""                # 도구를 부르며 함께 쓴 글 (마지막 답이 비면 이것을 쓴다: 대신 골랐다는 알림 등)
     try:
         for _ in range(6):   # 도구 호출은 최대 6번
             res = _create(max_tokens=900, system=SOMMELIER_SYSTEM, tools=TOOLS, messages=msgs)
+            said = _text(res) or said
             if res.stop_reason != "tool_use":
                 break
             msgs.append({"role": "assistant", "content": res.content})
@@ -486,7 +492,7 @@ def sommelier(text: str, chat: list[dict], items: pd.DataFrame, beginner: bool, 
                     results.append({"type": "tool_result", "tool_use_id": b.id,
                                     "content": json.dumps(out, ensure_ascii=False, default=str)})
             msgs.append({"role": "user", "content": results})
-        answer = _text(res)
+        answer = _text(res) or said
     except Exception as e:
         _set_err(e)
         return None
