@@ -57,8 +57,9 @@ BRAND = "설렘"
 BRAND_EN = "SEOLLEM"
 # 상단 메뉴의 경험 수준 이름. 두 번째 이름을 바꾸면 화면 전체에서 바뀐다 (후보: 애호가, 탐험가, 마니아, 숙련자)
 LEVELS = ("입문자", "애호가")
-OPERATOR_EMAIL = "christopherkim.kr@gmail.com"
-OPERATOR_PHONE = "010-1234-5678"
+# 시연용 연락처: 실제로 닿지 않는 주소·번호 (문의 양식은 DB 에 저장되고 메일로 보내지 않는다). .example 은 예시용 도메인
+OPERATOR_EMAIL = "support@seollem.example"
+OPERATOR_PHONE = "02-000-0000"
 # 외부에 개인정보처리방침·이용약관 페이지가 따로 있으면 주소를 넣는다. None 이면 앱 안의 화면을 쓴다
 PRIVACY_URL: str | None = None
 POLICY_DATE = "2026-12-11"

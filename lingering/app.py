@@ -1291,13 +1291,14 @@ def spike_picks(ids: list[str], reasons: dict, summary: str | None, prefix: str)
                 f"(평점 {int(w['n_ratings']):,})</div>"
                 + (f"<div class='lg-pick-why'>{esc(why)}</div>" if why else "") + "</div></div>")
 
-    # 한 줄의 두 카드를 한 덩어리(격자)로 그려 높이를 맞추고, 버튼은 그 아래 줄에 나란히 둔다
+    # 한 줄에 둘. 칸마다 카드와 그 '자세히' 버튼을 한 덩어리(st-key-pick_…)로: CSS 가 버튼을 카드의 아랫단으로
+    # 붙인다 (ui.py). 휴대폰에서 칸이 위아래로 쌓여도 버튼은 제 카드 밑에 남는다
     for r in range(0, len(ids), 2):
         row = ids[r:r + 2]
-        st.markdown("<div class='lg-pick-row'>" + "".join(card(n, wid) for n, wid in enumerate(row, r + 1))
-                    + "</div>", unsafe_allow_html=True)
-        for c, wid in zip(st.columns(2), row):
-            c.button("자세히", key=f"{prefix}_{wid}", on_click=open_wine, args=(wid,), width="stretch")
+        for n, (c, wid) in enumerate(zip(st.columns(2), row), r + 1):
+            with c, st.container(key=f"pick_{prefix}_{wid}"):
+                st.markdown(card(n, wid), unsafe_allow_html=True)
+                st.button("자세히", key=f"{prefix}_{wid}", on_click=open_wine, args=(wid,), width="stretch")
 
 
 def chat_view() -> None:

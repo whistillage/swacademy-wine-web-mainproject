@@ -98,6 +98,15 @@ header[data-testid="stHeader"] {{ display: none; }}
 .lg-stat {{ background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.22); border-radius: 14px; padding: 12px 18px; min-width: 104px; text-align: center; }}
 .lg-stat b {{ display: block; font-size: 22px; font-family: 'DM Serif Display', serif; font-weight: 400; color: #fff; }}
 .lg-stat span {{ font-size: 12px; color: #EBD7DE; }}
+/* 좁은 화면 (휴대폰): 배너의 글과 숫자를 위아래로, 추천 카드는 한 줄에 하나 */
+@media (max-width: 640px) {{
+  .lg-hero {{ flex-direction: column; align-items: flex-start; gap: 16px; padding: 22px 20px; min-height: 0; }}
+  .lg-hero h1 {{ font-size: 24px !important; }}
+  .lg-hero p {{ font-size: 14px; }}
+  .lg-hero-stats {{ width: 100%; gap: 8px; }}
+  .lg-stat {{ flex: 1; min-width: 0; padding: 8px 6px; }}
+  .lg-stat b {{ font-size: 18px; }}
+}}
 /* ---------- 목록 화면 ---------- */
 .lg-crumb {{ font-size: 13px; color: {MUTED}; margin: 2px 0 4px; }}
 .lg-crumb b {{ color: {INK}; font-weight: 600; }}
@@ -133,9 +142,18 @@ div[class*="st-key-card-"] button p {{ font-size: 13.5px; font-weight: 600; }}
 .lg-card-end {{ height: 12px; }}
 /* ---------- 도우미의 SPiKE 추천 카드 (가로, 추천 이유 전체) ---------- */
 .lg-spike-sum {{ color: {WINE}; font-weight: 700; font-size: 14.5px; margin: 6px 0 10px; }}
-.lg-pick-row {{ display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: stretch; margin-bottom: 4px; }}
-.lg-pick {{ display: flex; gap: 12px; padding: 10px; border: 1px solid {LINE}; border-radius: 12px; background: #fff;
-           height: 100%; box-sizing: border-box; }}
+.lg-pick {{ display: flex; gap: 12px; padding: 10px; background: #fff; box-sizing: border-box; }}
+/* 카드 = 글과 그 '자세히' 버튼을 묶은 칸 (st-key-pick_…): 테두리는 칸에, 버튼은 맨 아래 아랫단.
+   한 줄의 두 칸은 높이를 같게 (칸을 감싼 Streamlit 블록들도 줄 높이만큼) */
+[data-testid="stColumn"]:has([class*="st-key-pick_"]) > [data-testid="stVerticalBlock"],
+[data-testid="stColumn"]:has([class*="st-key-pick_"]) > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {{ height: 100%; }}
+[class*="st-key-pick_"] {{ gap: 0 !important; height: 100%; border: 1px solid {LINE}; border-radius: 12px;
+                          background: #fff; overflow: hidden; justify-content: space-between; }}
+[class*="st-key-pick_"] > * {{ flex-shrink: 0; }}
+[class*="st-key-pick_"] [data-testid="stMarkdown"],
+[class*="st-key-pick_"] [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
+[class*="st-key-pick_"] button {{ border-radius: 0 !important; border: none !important;
+                                  border-top: 1px solid #F1E8EC !important; background: #fff !important; }}
 .lg-pick .lg-imgbox, .lg-pick .lg-bottle {{ width: 76px !important; flex: none; background: #F7F3F4; border-radius: 8px; }}
 .lg-pick-body {{ flex: 1; min-width: 0; }}
 .lg-pick-n {{ display: inline-block; background: {WINE}; color: #fff; font-size: 11px; font-weight: 800;
@@ -322,8 +340,8 @@ def footer() -> None:
         f'<div class="lg-footer"><div class="lg-f-cols">'
         f'<div><div class="lg-f-brand">SEOLLEM <span>{esc(BRAND)}</span></div>'
         f'<div>맛만 고르면 어울리는 와인을 골라 주는 와인 추천 서비스</div></div>'
-        f'<div><div class="lg-f-h">고객 지원</div>이메일 <a href="mailto:{OPERATOR_EMAIL}">{OPERATOR_EMAIL}</a><br>'
-        f'전화 {OPERATOR_PHONE}<br>오른쪽 아래 도우미에게 물어보기</div>'
+        f'<div><div class="lg-f-h">고객 지원</div>이메일 {OPERATOR_EMAIL}<br>'
+        f'전화 {OPERATOR_PHONE}<br>시연용 연락처라 실제로 연결되지 않아요<br>오른쪽 아래 도우미에게 물어보기</div>'
         f'<div><div class="lg-f-h">정책</div><a href="{policy}" target="{target}">개인정보처리방침</a><br>'
         f'<a href="{policy}" target="{target}">이용약관</a></div></div>'
         f'<div class="lg-f-credit"><b>데이터 출처</b><br>{credits}</div>'
