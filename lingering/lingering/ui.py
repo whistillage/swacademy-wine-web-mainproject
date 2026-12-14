@@ -222,15 +222,14 @@ div[class*="st-key-card-"] button p {{ font-size: 13.5px; font-weight: 600; }}
 """
 
 
-def brand(font: str | None = None) -> None:
-    """로고: 기본은 '설렘과 기다림' 워드마크. 글꼴은 settings.LOGO_FONT (또는 ?fonts=1 선택기)."""
+def brand() -> None:
+    """로고: 기본은 '설렘과 기다림' 워드마크. 글꼴은 settings.LOGO_FONT."""
     st.markdown(f'<div class="lg-brand-wrap"><a href="?" target="_self" style="text-decoration:none" '
-                f'aria-label="설렘과 기다림 처음으로">{logo_html(font or LOGO_FONT, WINE)}</a></div>', unsafe_allow_html=True)
+                f'aria-label="설렘과 기다림 처음으로">{logo_html(LOGO_FONT, WINE)}</a></div>', unsafe_allow_html=True)
 
 
-def inject_css(all_fonts: bool = False) -> None:
-    """all_fonts=True 이면 로고 글꼴 후보를 모두 불러온다 (?fonts=1 선택기용)."""
-    fonts = fonts_import_url() if all_fonts else fonts_import_url(LOGO_FONT if LOGO_FONT in LOGO_STYLES else None)
+def inject_css() -> None:
+    fonts = fonts_import_url(LOGO_FONT if LOGO_FONT in LOGO_STYLES else None)
     st.markdown(f'<link href="{fonts}" rel="stylesheet">' + CSS.replace("</style>", LOGO_CSS + "</style>"),
                 unsafe_allow_html=True)
 
@@ -291,7 +290,7 @@ def wine_card(w, key: str, reason: str | None = None, on_open=None, show_reason:
                   f'<span class="lg-sub">({int(w["n_ratings"]):,})</span>')
         # 줄마다 높이를 고정해서 카드 아랫선과 버튼이 한 줄로 맞는다 (이름 2줄, 나머지 1줄, 이유 2줄)
         st.markdown(
-            f'<div class="lg-card">'
+            '<div class="lg-card">'
             + ('<span class="lg-hidden" title="많이 알려지지 않았지만 취향에 맞는 와인">숨은 와인</span>'
                if bool(w.get("hidden_pick", False)) else "")
             + f'<span class="lg-type">{esc(w["type_ko"])}</span>'

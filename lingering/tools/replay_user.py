@@ -238,7 +238,7 @@ def main() -> None:
              f"- 기록 {len(h)}개 (앱 카탈로그 안) → 내 와인 기록 {len(train)}개 / 정답 {len(test_ids)}개. {split_note}",
              f"- 좋아한 와인(4점 이상) {len(prof.liked)}개, 싫어한 와인(2.5점 이하) {len(prof.disliked)}개 · 경험 수준 {level}",
              f"- 정답 중 추천 후보에 들어갈 수 있는 와인(평점 {MIN_RATINGS_FOR_REC}건 이상): {reach}개",
-             f"- 앱 조건: 내 기록 반영 켬, 맛·종류·국가 선택 없음, 숨은 와인 한 자리 켬", "",
+             "- 앱 조건: 내 기록 반영 켬, 맛·종류·국가 선택 없음, 숨은 와인 한 자리 켬", "",
              "## 결과", "", md_table(res), "", over, "",
              "## 내 와인 기록 (앱에 넣은 것)", ""]
     lines += [f"- ★{r.rating:g} {name(r.item_id)} ({str(r.timestamp)[:10]})" for r in train.itertuples()]

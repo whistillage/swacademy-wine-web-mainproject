@@ -17,7 +17,6 @@
 from __future__ import annotations
 
 import html
-import json
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -254,7 +253,3 @@ def ago(when) -> str:
     if sec < 86400 * 7:
         return f"{int(sec // 86400)}일 전"
     return when.astimezone().strftime("%Y-%m-%d")
-
-
-def to_json(d: dict) -> str:   # 테스트·디버그용
-    return json.dumps(d, ensure_ascii=False, default=str, indent=1)

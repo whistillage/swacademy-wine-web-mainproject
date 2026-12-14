@@ -17,10 +17,9 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from lingering.content import FAQ, GLOSSARY, GLOSSARY_ALIASES, HELP_INTRO
-from lingering.data import COUNTRY_KO, TYPE_KO
+from lingering.data import COUNTRY_KO
 from lingering.personal import NOTE_AROMA, NOTE_TASTE
 from lingering.recommender import EASY_TASTES, Preference, recommend, search, similar_to
-from lingering.settings import BRAND, LEVELS
 
 TYPE_WORDS = {"레드": r"레드|적포도|red", "화이트": r"화이트|백포도|white", "로제": r"로제|rose|rosé",
               "스파클링": r"스파클링|샴페인|프로세코|카바|탄산|sparkling", "디저트": r"디저트 ?와인|스위트 ?와인|아이스 ?와인",

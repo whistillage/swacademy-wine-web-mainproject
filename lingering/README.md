@@ -44,8 +44,7 @@ cd lingering && ./tests/run_tests.sh        # 이미지가 없으면 먼저 dock
 - 기본 로고는 **설렘과 기다림** 워드마크입니다. 영문 `SEOLLEM & GIDARIM`(Cinzel) 아래 얇은 나눔 줄과 한글 `설렘과 기다림`(Noto Serif KR)을 놓은 와인 라벨 구성이며, 와인잔은 쓰지 않습니다.
 - 로고 뒤에는 흑백 와인 셀러 사진(`lingering/brand/cellar.jpg`, 가로 960px 흑백)이 아주 옅게 깔리고 가장자리는 흐리게 사라집니다. 다른 사진으로 바꾸려면 같은 이름으로 덮어쓰면 됩니다. 진하기는 `lingering/settings.py`의 `BACKDROP_OPACITY`(기본 0.12, 0이면 끔)로 조절합니다.
 - 예전 Lingering 로고(와인잔 포함)로 돌아가려면 `lingering/settings.py`의 `LOGO_FONT`를 `"B · Fraunces 굵은 이탤릭"`으로 바꿉니다. 아래 설명은 그 예전 로고에 관한 것입니다.
-- 글꼴 고르기: 주소 끝에 `?fonts=1`을 붙이면(예: http://localhost:8301/?fonts=1) 왼쪽에 후보 A~G가 나와 바꿔 가며 볼 수 있습니다.
-  정한 후보 이름을 `lingering/settings.py`의 `LOGO_FONT`에 적습니다. 후보 목록은 `lingering/logo.py`의 `LOGO_STYLES`.
+- 글꼴 바꾸기: `lingering/settings.py`의 `LOGO_FONT`에 후보 이름을 적습니다. 후보 목록은 `lingering/logo.py`의 `LOGO_STYLES` (A~G).
 - 와인잔: 입구가 넓은 버건디형 잔의 볼과 스템 윗부분 1/3만 그리고, 스템 끝은 흐려집니다. 글자 'ing' 뒤에 반투명하게 놓여 담긴 와인이 글자를 받칩니다.
 - 직접 찍은 잔 사진으로 바꾸기:
   ```

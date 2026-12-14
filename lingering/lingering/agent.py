@@ -17,7 +17,7 @@ import re
 
 import pandas as pd
 
-from lingering.settings import AI_MAX_CALLS, BRAND, LEVELS, LLM_MODEL, LLM_MODELS
+from lingering.settings import AI_MAX_CALLS, BRAND, LEVELS, LLM_MODELS
 
 AROMA_CODES = ["red_fruit", "black_fruit", "citrus", "orchard_fruit", "tropical_fruit", "floral",
                "herbal", "spice", "oak", "earth", "sweet_notes"]
@@ -269,7 +269,7 @@ def _summary(items: pd.DataFrame, ids) -> list[dict]:
 
 def _run_tool(name: str, args: dict, ctx: dict) -> object:
     from lingering import chatbot
-    from lingering.recommender import search, similar_to
+    from lingering.recommender import search
     items = ctx["items"]
     if name == "recommend_wines":
         ask = chatbot.parse(" ".join(args.get("foods_ko") or []) + " " + " ".join(args.get("grapes_ko") or []))

@@ -17,9 +17,7 @@ from lingering.data import AROMA_KO, COUNTRY_KO, load_critic_reviews, load_items
 from lingering.personal import DIMS as P_DIMS, build_profile
 from lingering.recommender import (DIMS, EASY_TASTES, Preference, popular_ids, preference_from_easy, random_pick,
                                    recommend, search, similar_to)
-from lingering.logo import LOGO_STYLES
-from lingering.settings import (BRAND, LEVELS, MIN_RATINGS_FOR_REC, NEWS_N, NEWS_TTL_SEC, OPERATOR_EMAIL,
-                                OPERATOR_PHONE)
+from lingering.settings import (BRAND, LEVELS, MIN_RATINGS_FOR_REC, NEWS_N, NEWS_TTL_SEC, OPERATOR_PHONE)
 from lingering.ui import (STAR, abv_score, image_box_html, price_html, stars, aroma_bars, bar, taste_radar, bottle_html, brand, chips, esc, footer, inject_css, level_words, wine_card,
                           wine_image)
 from lingering import chatbot
@@ -29,8 +27,7 @@ from lingering.settings import FX_TTL_SEC, SHOW_REF_PRICE
 from lingering.content import CONTACT_TEXT, GUIDE_ADVANCED, GUIDE_BASIC, HELP_INTRO, HOWTO, POLICY_MD
 
 st.set_page_config(page_title=BRAND, layout="wide")
-font_picker = st.query_params.get("fonts") == "1"
-inject_css(all_fonts=font_picker)
+inject_css()
 
 items = load_items()
 
@@ -148,11 +145,6 @@ def set_page(page: str) -> None:
     """추천 화면 / 목록(검색) 화면으로. 상세·기록 같은 다른 화면에서도 그 화면의 처음으로 돌아간다."""
     st.session_state["page"] = page
     back_home()
-
-
-def set_level(lv: str) -> None:
-    """'경험 수준' 메뉴: 입문자 / 애호가. 보던 화면은 그대로 둔다."""
-    st.session_state["level"] = lv
 
 
 PAGES = ("howto", "guide", "chat", "policy", "news")
@@ -482,14 +474,6 @@ if st.query_params.get("view") in PAGES:   # 바닥글 링크 (?view=policy 등)
     st.session_state["item"] = None
 
 
-# ---------- 머리글 ----------
-logo_font = None
-if font_picker:   # 로고 글꼴 고르기: 주소에 ?fonts=1
-    with st.sidebar:
-        st.markdown("**로고 글꼴 후보**")
-        logo_font = st.radio("글꼴", list(LOGO_STYLES), key="logo_font", label_visibility="collapsed")
-        st.caption("마음에 드는 후보 이름을 lingering/settings.py 의 LOGO_FONT 에 그대로 적으면 고정돼요.")
-
 # ---------- 머리글 (커머스형): 안내 줄 · 로고+검색창+경험 수준 · 카테고리 탭. 스크롤해도 맨 위에 고정 ----------
 NAV_CATS = ["추천", "전체 와인", "레드", "화이트", "로제", "스파클링", "디저트", "포트", "숨은 와인", "와인 소식"]
 
@@ -574,7 +558,7 @@ with st.container(key="lg_header"):
     with st.container(key="lg_main"):
         lc, sc, bc, pc, vc = st.columns([2.3, 5.0, 0.75, 0.75, 1.9], vertical_alignment="center", gap="small")
         with lc:
-            brand(logo_font)
+            brand()
         with sc:
             st.text_input("와인 검색", key="hq", label_visibility="collapsed", on_change=search_from_header,
                           placeholder="와인 이름, 와이너리, 품종, 산지, 국가 검색 (예: Pinot Noir, 이탈리아)")

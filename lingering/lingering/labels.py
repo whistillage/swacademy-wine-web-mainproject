@@ -15,7 +15,7 @@ GENERIC = {"wine", "vin", "vino", "vinho", "wein", "red", "white", "rose", "roug
            "bianco", "the", "de", "du", "la", "le", "les", "di", "del", "della", "da", "do", "and", "et", "y", "e",
            "estate", "winery", "vineyards", "vineyard", "cellars", "bodega", "bodegas", "chateau", "domaine",
            "cantina", "tenuta", "weingut", "reserve", "reserva", "riserva", "selection", "cuvee",
-           "valley", "hills", "creek", "ridge", "river", "family", "wines", "wine", "co"}
+           "valley", "hills", "creek", "ridge", "river", "family", "wines", "co"}
 
 
 def norm(s) -> str:

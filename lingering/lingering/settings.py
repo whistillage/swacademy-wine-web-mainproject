@@ -46,7 +46,6 @@ HIDDEN_POP_TOP = 0.10      # 평점 수 기준 상위 몇 %를 '인기 와인'�
 HIDDEN_MAX_RANK = 20       # 숨은 와인을 찾을 범위 (원래 순위 기준)
 
 # 로고. 후보: lingering/logo.py 의 LOGO_STYLES (A~F: 예전 Lingering 글꼴, G: 설렘과 기다림)
-# 주소 끝에 ?fonts=1 을 붙이면 사이드바에서 후보를 바꿔 가며 볼 수 있다.
 LOGO_FONT = "G · 설렘과 기다림 (Cinzel + Noto Serif KR)"   # 예전 Lingering 로고는 "B · Fraunces 굵은 이탤릭"
 
 # 로고 뒤 흑백 와인 셀러 사진(lingering/brand/cellar.jpg)의 진하기 (0 이면 사진 없음). 0.08 ~ 0.16 사이를 권장

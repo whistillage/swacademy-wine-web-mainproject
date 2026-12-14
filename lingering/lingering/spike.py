@@ -53,10 +53,6 @@ _norms: dict[str, float] = {}        # 와인 벡터의 길이 (코사인용, �
 _state = {"down": False}             # 마지막 호출이 닿지 않았는지 (화면 안내용)
 
 
-def enabled() -> bool:
-    return SPIKE_ON
-
-
 def down() -> bool:
     """마지막 SPiKE 호출이 닿지 않았으면 True (화면에 '맛 조건으로만 골랐어요' 안내)"""
     return _state["down"]

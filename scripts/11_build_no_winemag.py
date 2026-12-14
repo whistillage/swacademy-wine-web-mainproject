@@ -23,7 +23,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from src.common import RAW_FILES, load_config  # noqa: E402
+from src.common import load_config  # noqa: E402
 
 STEPS = ["03_preprocess.py", "04_build_interactions.py", "05_build_kg.py", "06_validate.py"]
 

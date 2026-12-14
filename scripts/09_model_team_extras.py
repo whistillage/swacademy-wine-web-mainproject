@@ -101,12 +101,10 @@ def expected_examples(inter: pd.DataFrame, meta: pd.DataFrame, min_pos: int = 8)
 
 def fill_form(form: Path, out: Path, author: str, attr: pd.DataFrame, vrel: pd.DataFrame, ex: pd.DataFrame) -> None:
     import openpyxl
-    from openpyxl.styles import PatternFill
     from openpyxl.workbook.defined_name import DefinedName
 
     shutil.copy2(form, out)
     wb = openpyxl.load_workbook(out)
-    yellow = PatternFill("solid", fgColor="FFFFF2CC")
 
     ws = wb["기본 정보"]
     for cell, val in {"B5": DOMAIN, "B6": author, "B7": "5",
