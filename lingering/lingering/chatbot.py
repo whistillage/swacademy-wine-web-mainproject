@@ -71,6 +71,8 @@ class Reply:
     wine_ids: list[str] = field(default_factory=list)
     show_contact: bool = False
     source: str = "rule"   # rule | llm
+    reasons: dict = field(default_factory=dict)      # 와인 id -> SPiKE 추천 이유 (ask_spike 로 받은 카드만)
+    summary: str | None = None                       # SPiKE 이유 요약
 
 
 @dataclass

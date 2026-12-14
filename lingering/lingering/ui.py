@@ -131,6 +131,17 @@ div[class*="st-key-card-"] button p {{ font-size: 13.5px; font-weight: 600; }}
 .lg-price.none {{ font-size: 13px; font-weight: 500; color: #9A8E93; padding-top: 3px; }}
 .lg-card .lg-reason {{ background: {TINT}; color: #5E1630; font-size: 12.5px; border-radius: 8px; padding: 6px 9px; margin: 8px 0 0; height: auto; }}
 .lg-card-end {{ height: 12px; }}
+/* ---------- 도우미의 SPiKE 추천 카드 (가로, 추천 이유 전체) ---------- */
+.lg-spike-sum {{ color: {WINE}; font-weight: 700; font-size: 14.5px; margin: 6px 0 10px; }}
+.lg-pick-row {{ display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: stretch; margin-bottom: 4px; }}
+.lg-pick {{ display: flex; gap: 12px; padding: 10px; border: 1px solid {LINE}; border-radius: 12px; background: #fff;
+           height: 100%; box-sizing: border-box; }}
+.lg-pick .lg-imgbox, .lg-pick .lg-bottle {{ width: 76px !important; flex: none; background: #F7F3F4; border-radius: 8px; }}
+.lg-pick-body {{ flex: 1; min-width: 0; }}
+.lg-pick-n {{ display: inline-block; background: {WINE}; color: #fff; font-size: 11px; font-weight: 800;
+             border-radius: 10px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; }}
+.lg-pick-why {{ background: {TINT}; color: #5E1630; font-size: 13px; line-height: 1.5; border-radius: 8px;
+               padding: 6px 9px; margin-top: 6px; }}
 /* ---------- 평론가 리뷰 ---------- */
 .lg-rev {{ border-top: 1px solid #EFE6EA; padding: 16px 0 6px; }}
 .lg-rev-h {{ display: flex; gap: 14px; align-items: center; }}

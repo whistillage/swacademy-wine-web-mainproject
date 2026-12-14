@@ -186,8 +186,12 @@ SOMMELIER_SYSTEM = f"""너는 한국어 와인 추천 서비스 '{BRAND}'의 AI 
 - ask_spike 결과에 question 이 있으면 그 질문을 손님에게 자연스럽게 전하고, 손님이 답하면 그 답으로 다시 ask_spike 를 부른다.
   ask_spike 가 기준이 없다는 오류를 주면 recommend_wines 를 쓰거나 좋아하는 와인을 물어본다.
   us_price_in_krw_today 는 국내 판매가가 아니라 미국 리뷰 당시 가격을 환율로 바꾼 '해외 참고가'다. 말할 때 꼭 그렇게 밝힌다.
-- 추천을 보여 줄 때는 show_wines 로 3~5개를 카드로 띄우고, 글에는 각 와인을 왜 골랐는지 한 줄씩만 쓴다.
-  ask_spike 로 받은 와인은 자동으로 카드에 보인다. 도구 호출을 글에 적지 않는다.
+- 추천을 보여 줄 때는 show_wines 로 3~5개를 카드로 띄운다. 도구 호출을 글에 적지 않는다.
+  · recommend_wines·search_wines 로 고른 와인: 글에 각 와인을 왜 골랐는지 한 줄씩만 쓴다.
+  · ask_spike 로 받은 와인 (자동으로 카드에 보인다): 카드마다 SPiKE 의 추천 이유(reason)가, 카드 위에 이유 요약
+    (reason_summary)이 그대로 붙는다. 그래서 글에는 와인 목록이나 와인마다의 이유를 쓰지 않는다. 1~3문장으로, 한두 와인의
+    이유만 받은 이유 안에서 짧게 말한다. 받은 이유에 없는 맛·향·산지·품종·음식 같은 까닭을 지어내지 않고, 이유 요약을
+    되풀이하지 않는다.
 - 요청이 너무 막연하면(예: "와인 추천해 줘") 상황·음식·예산·좋아하는 맛 중 가장 중요한 것 하나만 짧게 되묻는다.
   되묻기는 한 번까지만 하고, 그다음에는 알 수 있는 만큼으로 추천한다.
 - 와인 지식·사용법 질문은 짧게(2~5문장) 답한다. 사용법: 맨 위 줄 사용법·와인 가이드·로그인, 검색창과 📷 라벨 찾기,
@@ -204,7 +208,8 @@ TOOLS = [
     {"name": "ask_spike",
      "description": "SPiKE 추천 에이전트에게 손님의 취향이 기준인 추천을 묻는다 (로그인한 손님의 기록, 손님이 좋아한다고 말한 "
                     "와인, '○○ 같은 와인'). 결과: 추천 에이전트의 답(text)과 와인 목록(wines), 또는 손님에게 물을 질문"
-                    "(question). 받은 와인은 앞의 5개가 자동으로 카드로 보인다 (다른 순서로 보이려면 show_wines).",
+                    "(question). 와인마다 SPiKE 의 추천 이유(reason)와 목록의 이유 요약(reason_summary)이 오고, 카드에 "
+                    "그대로 붙는다. 받은 와인은 앞의 5개가 자동으로 카드로 보인다 (다른 순서로 보이려면 show_wines).",
      "input_schema": {"type": "object", "properties": {
          "customer_words": {"type": "string", "description": "손님이 한 말 그대로 (조건 포함)"},
          "liked_item_ids": {"type": "array", "items": {"type": "string"},
@@ -450,11 +455,17 @@ def ask_spike(args: dict, ctx: dict) -> dict:
         return {"error": "지금은 SPiKE 추천 에이전트에 닿지 않아요. " + SPIKE_FALLBACK}
     if r.state != "completed":
         return {"error": (r.text or "추천하지 못했어요") + " " + SPIKE_FALLBACK}
-    ids = [x["item_id"] for x in r.data.get("items", []) if x.get("item_id") in items.index]
+    got = [x for x in r.data.get("items", []) if x.get("item_id") in items.index]
+    ids = [x["item_id"] for x in got]
+    reasons = {x["item_id"]: x["reason"] for x in got if x.get("reason")}
     ctx.setdefault("spike_trace", []).extend(trace)
+    ctx.setdefault("spike_reasons", {}).update(reasons)       # 카드에 코드로 그대로 붙인다 (Reply.reasons)
+    ctx["spike_summary"] = r.data.get("reason_summary")
     if ids:
         ctx["shown"] = ids[:5]                        # 카드는 바로 보인다 (show_wines 로 바꿀 수 있음)
-    return {"text": r.text, "wines": _summary(items, ids), "basis": r.data.get("basis"),
+    wines = [{**w, **({"reason": reasons[w["item_id"]]} if w["item_id"] in reasons else {})}
+             for w in _summary(items, ids)]
+    return {"text": r.text, "reason_summary": ctx["spike_summary"], "wines": wines, "basis": r.data.get("basis"),
             "shown_as_cards": len(ctx["shown"])}
 
 
@@ -501,7 +512,10 @@ def sommelier(text: str, chat: list[dict], items: pd.DataFrame, beginner: bool, 
     answer = re.sub(r"\n{3,}", "\n\n", answer).strip()
     if not answer and not ctx["shown"]:
         return None
-    return Reply(answer or "이 와인들을 골라 봤어요.", ctx["shown"], show_contact=ctx["contact"], source="agent")
+    # SPiKE 의 추천 이유: 보이는 카드 중 ask_spike 로 받은 와인에만. 요약은 그런 카드가 있을 때만
+    reasons = {i: ctx.get("spike_reasons", {})[i] for i in ctx["shown"] if i in ctx.get("spike_reasons", {})}
+    return Reply(answer or "이 와인들을 골라 봤어요.", ctx["shown"], show_contact=ctx["contact"], source="agent",
+                 reasons=reasons, summary=ctx.get("spike_summary") if reasons else None)
 
 
 # ---------- 2) 노트 코치 ----------

@@ -1262,7 +1262,8 @@ def chat_send(text: str) -> None:
     r = chatbot.reply(text, chat, items, beginner, exclude, hist if (hist is not None and hist.usable) else None,
                       entries=ent, user=u)
     chat.append({"role": "user", "text": text})
-    chat.append({"role": "assistant", "text": r.text, "wines": r.wine_ids, "contact": r.show_contact})
+    chat.append({"role": "assistant", "text": r.text, "wines": r.wine_ids, "contact": r.show_contact,
+                 "reasons": r.reasons, "summary": r.summary})
     if r.show_contact:
         st.session_state["contact_open"] = True
 
@@ -1272,6 +1273,31 @@ def _send_suggestion() -> None:
     if pick:
         st.session_state["chat_suggest"] = None
         chat_send(pick)
+
+
+def spike_picks(ids: list[str], reasons: dict, summary: str | None, prefix: str) -> None:
+    """소믈리에가 SPiKE 추천 에이전트(ask_spike)에게 받은 와인: 이유 요약 한 줄과, 한 줄에 둘씩 가로 카드
+    (라벨 · 이름 · 산지 · 별점과 SPiKE 의 추천 이유 전체). 이유와 요약은 받은 그대로 코드가 붙인다"""
+    if summary:
+        st.markdown(f"<div class='lg-spike-sum'>🍷 {esc(summary)}</div>", unsafe_allow_html=True)
+    def card(n: int, wid: str) -> str:
+        w = items.loc[wid]
+        why = reasons.get(wid)
+        return (f"<div class='lg-pick'>{image_box_html(w, 96)}<div class='lg-pick-body'>"
+                f"<div class='lg-name lg-clamp2' style='font-size:14.5px'><span class='lg-pick-n'>{n}</span>"
+                f"{esc(w['wine_name'])}</div>"
+                f"<div class='lg-sub lg-clamp1'>{esc(w['type_ko'])} · {esc(w['region'])} · {esc(w['country_ko'])}</div>"
+                f"<div class='lg-sub'><span class='lg-stars'>★</span> {w['avg_rating']:.1f} "
+                f"(평점 {int(w['n_ratings']):,})</div>"
+                + (f"<div class='lg-pick-why'>{esc(why)}</div>" if why else "") + "</div></div>")
+
+    # 한 줄의 두 카드를 한 덩어리(격자)로 그려 높이를 맞추고, 버튼은 그 아래 줄에 나란히 둔다
+    for r in range(0, len(ids), 2):
+        row = ids[r:r + 2]
+        st.markdown("<div class='lg-pick-row'>" + "".join(card(n, wid) for n, wid in enumerate(row, r + 1))
+                    + "</div>", unsafe_allow_html=True)
+        for c, wid in zip(st.columns(2), row):
+            c.button("자세히", key=f"{prefix}_{wid}", on_click=open_wine, args=(wid,), width="stretch")
 
 
 def chat_view() -> None:
@@ -1289,7 +1315,10 @@ def chat_view() -> None:
         with st.chat_message(m["role"]):
             st.markdown(m["text"])
             ids = [w for w in m.get("wines") or [] if w in items.index]
-            if ids:
+            reasons = m.get("reasons") or {}
+            if ids and reasons:
+                spike_picks(ids[:5], reasons, m.get("summary"), f"cw{i}")
+            elif ids:
                 cols = st.columns(min(5, len(ids)))
                 for j, wid in enumerate(ids[:5]):
                     w = items.loc[wid]
