@@ -29,6 +29,16 @@ streamlit run app.py
 
 브라우저가 열리지 않으면 http://localhost:8301 로 들어갑니다.
 
+### 테스트
+
+사이트 이미지(`seollem-app`) 안에서 네트워크 없이 돈다. 실제 SPiKE·Claude·PostgreSQL·외부 API 없이 가짜 SPiKE 서버와 새
+SQLite 파일, 저장소의 `deploy_data` 를 쓴다 (`tests/conftest.py`). 화면 전체는 Streamlit `AppTest` 로 머리 없이 켜서
+화면마다 열어 본다 (`tests/test_app.py`).
+
+```bash
+cd lingering && ./tests/run_tests.sh        # 이미지가 없으면 먼저 docker compose build app
+```
+
 ## 로고
 
 - 기본 로고는 **설렘과 기다림** 워드마크입니다. 영문 `SEOLLEM & GIDARIM`(Cinzel) 아래 얇은 나눔 줄과 한글 `설렘과 기다림`(Noto Serif KR)을 놓은 와인 라벨 구성이며, 와인잔은 쓰지 않습니다.

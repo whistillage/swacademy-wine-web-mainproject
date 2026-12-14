@@ -11,3 +11,6 @@ assets/*
 
 # Docker 공유용 비밀 설정 (DB 주소)
 .env.docker
+
+# 테스트용 pytest (tests/run_tests.sh 가 받아 둠)
+tests/.lib/
