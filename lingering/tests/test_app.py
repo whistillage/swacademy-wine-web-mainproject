@@ -39,6 +39,12 @@ def test_every_side_screen_opens(view, expect):
     assert expect in text(run(view=view))
 
 
+def test_the_howto_screen_shows_its_pictures():
+    """The pictures are found next to the code (a moved file once lost them silently: the text still showed)."""
+    at = run(view="howto")
+    assert len(at.get("image")) >= 6 and "그림 준비 중" not in text(at)
+
+
 def test_a_wine_page_mixes_in_spike_similar_wines(items, fake):
     wid = items.index[0]
     page = text(run(item=wid))
