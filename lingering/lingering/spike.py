@@ -14,6 +14,7 @@ SPIKE_AGENT_URL (기본 http://127.0.0.1:9302/). settings.SPIKE_ON = False 면 �
 """
 from __future__ import annotations
 
+import http.client
 import json
 import math
 import os
@@ -43,20 +44,27 @@ class SpikeToolError(Exception):
     """도구가 돌려준 오류 (한국어 이유)"""
 
 
+def _json(raw):
+    """본문의 JSON. 비었거나 JSON 이 아니면 None (부른 쪽이 SpikeDown 으로 바꾼다)"""
+    try:
+        return json.loads(raw) if raw else None
+    except ValueError:
+        return None
+
+
 def _post(url, body, headers, timeout):
     req = urllib.request.Request(url, data=json.dumps(body, ensure_ascii=False).encode("utf-8"), method="POST",
                                  headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            raw = r.read()
-            return r.status, r.headers, json.loads(raw) if raw else None
+            return r.status, r.headers, _json(r.read())
     except urllib.error.HTTPError as e:
-        raw = e.read()
         try:
-            return e.code, e.headers, json.loads(raw) if raw else None
-        except ValueError:
-            return e.code, e.headers, None
-    except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError) as e:
+            raw = e.read()
+        except (OSError, http.client.HTTPException):
+            raw = b""
+        return e.code, e.headers, _json(raw)
+    except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, http.client.HTTPException) as e:
         raise SpikeDown(f"{url}: {e}") from e
 
 
@@ -100,11 +108,15 @@ class McpClient:
                     if self.session == session:
                         self.session = None
                 continue
-            if status != 200 or not out or "result" not in out:
-                raise SpikeDown(f"MCP 서버 HTTP {status}: {(out or {}).get('error')}")
-            result = out["result"]
+            out = out if isinstance(out, dict) else {}
+            result = out.get("result")
+            if status != 200 or not isinstance(result, dict):
+                raise SpikeDown(f"MCP 서버 HTTP {status}: {out.get('error')}")
             if result.get("isError"):
-                raise SpikeToolError(" ".join(c.get("text", "") for c in result.get("content", [])))
+                raise SpikeToolError(" ".join(c.get("text", "") for c in result.get("content") or []
+                                              if isinstance(c, dict)))
+            if not isinstance(result.get("structuredContent"), dict):
+                raise SpikeDown("MCP 서버의 답에 structuredContent 가 없음")
             return result["structuredContent"]
         raise SpikeDown("MCP 서버의 세션을 열 수 없음")
 
@@ -129,8 +141,11 @@ def _score_items(basis: dict, ids) -> pd.Series:
     out = pd.Series(float("nan"), index=idx)
     for s in range(0, len(idx), MAX_CANDIDATES):
         res = _mcp.call("score_items", {"domain": DOMAIN, **basis, "candidates": list(idx[s:s + MAX_CANDIDATES])})
+        if not isinstance(res.get("items"), list):
+            raise SpikeDown("score_items 의 답에 items 가 없음")
         for x in res["items"]:
-            if x["score"] is not None:
+            # 받은 후보 안의 와인만 (모양이 다른 칸은 건너뛴다: 후보 밖 id 로 Series 가 늘지 않게)
+            if isinstance(x, dict) and isinstance(x.get("score"), (int, float)) and x.get("item_id") in idx:
                 out.loc[x["item_id"]] = float(x["score"])
     return out
 
@@ -243,12 +258,18 @@ class AgentClient:
                                           "params": {"message": message}},
                                {"Authorization": f"Bearer {self.key}", "Content-Type": "application/json",
                                 "A2A-Version": "1.0"}, self.timeout)
-        if status != 200 or not out or "result" not in out:
-            raise SpikeDown(f"추천 에이전트 HTTP {status}: {(out or {}).get('error')}")
-        task = out["result"]["task"]
-        state = self.STATES.get(task["status"]["state"], task["status"]["state"])
-        parts = (task["artifacts"][0]["parts"] if state == "completed" and task.get("artifacts")
-                 else task["status"].get("message", {}).get("parts", []))
-        reply_text = " ".join(p["text"] for p in parts if "text" in p)
-        reply_data = next((_ints(p["data"]) for p in parts if "data" in p), {})
-        return AgentReply(state, reply_text, reply_data, task["contextId"], task["id"])
+        out = out if isinstance(out, dict) else {}
+        if status != 200 or "result" not in out:
+            raise SpikeDown(f"추천 에이전트 HTTP {status}: {out.get('error')}")
+        try:                                        # 모양이 다른 답 (칸이 없음 등)도 닿지 않은 것으로 본다
+            task = out["result"]["task"]
+            state = self.STATES.get(task["status"]["state"], task["status"]["state"])
+            parts = (task["artifacts"][0]["parts"] if state == "completed" and task.get("artifacts")
+                     else task["status"].get("message", {}).get("parts", []))
+            reply_text = " ".join(p["text"] for p in parts if "text" in p)
+            reply_data = next((_ints(p["data"]) for p in parts if "data" in p), {})
+            if not isinstance(reply_data, dict):
+                reply_data = {}
+            return AgentReply(state, reply_text, reply_data, task["contextId"], task["id"])
+        except (KeyError, IndexError, TypeError, AttributeError) as e:
+            raise SpikeDown(f"추천 에이전트의 답을 읽을 수 없음: {type(e).__name__}: {e}") from e
