@@ -164,7 +164,7 @@ cd lingering && ./tests/run_tests.sh        # 이미지가 없으면 먼저 dock
 ## 추천 방식 (lingering/recommender.py)
 
 맛 특성 기반(콘텐츠 기반)에, 모델팀이 학습한 **SPiKE 모델**의 점수를 더합니다. SPiKE 점수는 앱 안에 모델 파일을 두지 않고
-**SPiKE 추천 서버**(MCP 서버의 `score_items`)에서 받습니다 (「SPiKE 사이트 호출 안내서」).
+**SPiKE 추천 서버**(MCP 서버의 `score_items`)에서 받습니다.
 
 ### SPiKE 연결 (lingering/spike.py)
 - 서버 주소와 키는 환경 변수 `SPIKE_KEY`(사이트 접근 키 `spk_wine_…`, git에 올리지 않음), `SPIKE_MCP_URL`, `SPIKE_AGENT_URL`.
