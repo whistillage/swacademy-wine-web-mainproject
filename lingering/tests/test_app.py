@@ -87,3 +87,15 @@ def test_the_rule_chatbot_answers_without_claude():
     at.chat_input[0].set_value("가볍고 달콤한 화이트 추천해 줘").run()
     ok(at)
     assert [b for b in at.button if b.label == "자세히"], "the rule chatbot shows wine cards"
+
+
+def test_the_chat_opens_over_the_page_and_a_card_leads_to_the_wine(items):
+    at = run()
+    assert not at.chat_input
+    at.button(key="chatfab_btn").click().run()
+    assert at.chat_input and "취향에 맞는 와인 5" in text(ok(at)), "the home screen stays behind the window"
+    at.chat_input[0].set_value("가볍고 달콤한 화이트 추천해 줘").run()
+    [b for b in ok(at).button if b.label == "자세히"][0].click().run()
+    assert at.session_state["item"] in items.index and not ok(at).chat_input, "the window folds, the wine page opens"
+    at.button(key="pd_back_chat").click().run()
+    assert at.chat_input and "가볍고 달콤한 화이트 추천해 줘" in text(ok(at)), "the talk is still there"

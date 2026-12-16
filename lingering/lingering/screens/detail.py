@@ -14,7 +14,7 @@ from lingering.screens import ctx
 from lingering.screens.account import login_dialog
 from lingering.screens.cards import render_cards, section_head
 from lingering.screens.ctx import LEVEL_KO
-from lingering.screens.nav import back_home, back_to_chat, user_entries
+from lingering.screens.nav import back_home, open_chat, user_entries
 from lingering.screens.records import entry_dialog
 
 
@@ -41,9 +41,9 @@ def detail_view(item_id: str) -> None:
     w = ctx.items.loc[item_id]
     st.markdown(f'<div class="lg-crumb">홈<span class="lg-sep">›</span>{esc(w["type_ko"])}<span class="lg-sep">›</span><b>{esc(w["wine_name"])}</b></div>',
                 unsafe_allow_html=True)
-    if st.session_state.get("view") == "chat":   # 도우미의 카드에서 열었으면 도우미로 돌아가는 버튼을 먼저, 한 줄에 붙여서
+    if st.session_state.get("from_chat"):   # 도우미의 카드에서 열었으면 도우미로 돌아가는 버튼을 먼저, 한 줄에 붙여서
         with st.container(horizontal=True, gap="small"):
-            st.button("← 도우미로 돌아가기", key="pd_back_chat", type="tertiary", on_click=back_to_chat)
+            st.button("← 도우미로 돌아가기", key="pd_back_chat", type="tertiary", on_click=open_chat)
             st.button("목록으로", key="pd_back", type="tertiary", on_click=back_home)
     else:
         st.button("← 목록으로", key="pd_back", type="tertiary", on_click=back_home)

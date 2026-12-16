@@ -123,7 +123,7 @@ cd lingering && ./tests/run_tests.sh        # 이미지가 없으면 먼저 dock
 - **상단 메뉴 (머리글 구분선 바로 위)**: `About`(설렘 사용법, 와인에 대해) · `경험 수준`(입문자 / 애호가) · `이용 방식`(추천 / 검색) 드롭다운. 경험 수준 이름은 `settings.py`의 `LEVELS`로 바꿉니다.
 - **설렘 사용법**: 화면 그림과 함께 8단계로 안내합니다. 그림은 `lingering/brand/howto/*.jpg`이며 화면이 바뀌면 새로 찍어 같은 이름으로 덮어쓰면 됩니다. 글은 `lingering/content.py`의 `HOWTO`입니다.
 - **와인에 대해**: 입문자 기초(종류, 맛 표현, 마시는 법, 페어링)와 애호가용(품종, 라벨, 양조, 서빙·보관) 두 탭. 글은 `content.py`의 `GUIDE_BASIC`, `GUIDE_ADVANCED`입니다.
-- **도우미 (오른쪽 아래 버튼)**: 말로 와인 추천·검색(종류, 국가, 음식, 맛, 향, 품종, 가격, "○○ 같은 와인"), 와인 용어 설명, 사용법 안내, 운영자 문의를 합니다.
+- **도우미 (오른쪽 아래 버튼을 누르면 뜨는 창)**: 말로 와인 추천·검색(종류, 국가, 음식, 맛, 향, 품종, 가격, "○○ 같은 와인"), 와인 용어 설명, 사용법 안내, 운영자 문의를 합니다.
   규칙 기반으로 늘 동작하고, `secrets.toml`에 `[llm] anthropic_api_key`를 넣으면 아래 AI 기능이 켜집니다.
 
 ## AI 기능 (Claude, 선택)
@@ -143,10 +143,10 @@ cd lingering && ./tests/run_tests.sh        # 이미지가 없으면 먼저 dock
   가중치, "○○ 같은" 기준 와인 `viewing_item`)을 보냅니다. 추천 에이전트가 되물으면 사이트가 먼저 답합니다: 조건(가격·종류·음식·
   품종·맛) → `chatbot.parse` 와 `condition_pool` 로 거른 후보, 말 속의 와인 → 검색 결과, 기준 → 좋아한 와인. 그 밖의 질문은
   소믈리에가 손님에게 전합니다. 기준이 하나도 없으면 도구 오류로 돌려 `recommend_wines` 를 쓰게 합니다. 받은 와인은 바로 카드로 보입니다.
-- **SPiKE 추천 이유 (단계 B)**: `ask_spike` 로 받은 와인은 도우미 화면에서 가로 카드(한 줄에 둘)로 보이고, 카드마다 SPiKE 의 추천 이유
+- **SPiKE 추천 이유 (단계 B)**: `ask_spike` 로 받은 와인은 도우미 창에서 카드(한 줄에 다섯까지)로 보이고, 카드마다 SPiKE 의 추천 이유
   (`reason`) 전체와 카드 묶음 위의 이유 요약(`reason_summary`)을 코드가 받은 그대로 붙입니다. 소믈리에의 글은 한두 개의 이유만 그 안에서
   말합니다. `recommend_wines` 로 고른 카드와 페이지 추천에는 SPiKE 이유가 없습니다.
-- **운영자 문의**: 도우미 화면의 양식으로 받은 문의는 DB의 `inquiries` 표에 쌓입니다. 확인은 Supabase 대시보드(Table editor → inquiries) 또는
+- **운영자 문의**: 도우미 창의 양식으로 받은 문의는 DB의 `inquiries` 표에 쌓입니다. 확인은 Supabase 대시보드(Table editor → inquiries) 또는
   `python -c "from lingering import db; print(db.list_inquiries())"` (lingering 폴더에서)로 합니다. 운영자 연락처는 `settings.py`의 `OPERATOR_EMAIL`, `OPERATOR_PHONE`.
 - **바닥글 (모든 화면 아래)**: 개인정보처리방침·이용약관 링크, 문의, 데이터 출처(X-Wines, WineEnthusiast, 국내 가격, SPiKE), 음주 경고.
   처리방침·약관은 앱 안 화면(`?view=policy`, 글은 `content.py`의 `POLICY_MD`)이며, 외부 페이지가 생기면 `settings.py`의 `PRIVACY_URL`에 주소를 넣습니다.

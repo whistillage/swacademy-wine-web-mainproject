@@ -2,7 +2,7 @@
 
 실행: streamlit run app.py   (lingering 폴더에서)
 
-이 파일은 매번 도는 순서만 둔다: 데이터 읽기 → DB → 로그인 되살리기 → 머리글 → 지금 화면. 화면 하나하나는
+이 파일은 매번 도는 순서만 둔다: 데이터 읽기 → DB → 로그인 되살리기 → 머리글 → 지금 화면 → 도우미 창. 화면 하나하나는
 lingering/screens/ (home, detail, journal, chat, ...)에 있고, 돌 때마다 달라지는 값은 screens/ctx.py 로 넘긴다.
 """
 from __future__ import annotations
@@ -15,11 +15,10 @@ from lingering.data import load_critic_reviews, load_items, load_ratings, load_v
 from lingering.screens import ctx, header
 from lingering.screens.about import guide_view, howto_view, policy_view
 from lingering.screens.account import flush_cookie, restore_login
-from lingering.screens.chat import chat_view
+from lingering.screens.chat import chat_popup
 from lingering.screens.detail import detail_view
 from lingering.screens.home import main_view
 from lingering.screens.journal import journal_view
-from lingering.screens.nav import open_view
 from lingering.screens.newsview import news_view
 from lingering.settings import BRAND, FX_TTL_SEC, LEVELS, SHOW_REF_PRICE
 from lingering.ui import footer, inject_css
@@ -76,19 +75,20 @@ if "item" not in st.session_state:
 if st.query_params.get("view") in ctx.PAGES:   # 바닥글 링크 (?view=policy 등)
     st.session_state["view"] = st.query_params["view"]
     st.session_state["item"] = None
+if st.session_state["view"] == "chat":   # 도우미는 화면이 아니라 창이다: 홈 위에 연다 (?view=chat 주소)
+    st.session_state.update(view="home", chat_open=True)
+    st.query_params.clear()
 
 header.render()
+st.session_state["drawn"] = (st.session_state["view"], st.session_state["item"])   # 지금 그리는 화면 (도우미 창이 쓴다)
 ctx.set_beginner(st.session_state.get("level"))
 
 VIEWS = {"journal": journal_view, "howto": howto_view, "guide": guide_view,
-         "chat": chat_view, "policy": policy_view, "news": news_view}
+         "policy": policy_view, "news": news_view}
 if st.session_state.get("item") in items.index:
     detail_view(st.session_state["item"])
 else:
     VIEWS.get(st.session_state.get("view"), main_view)()
 
-if st.session_state.get("view") != "chat" or st.session_state.get("item") in items.index:   # 도우미 화면엔 바닥글 없음
-    footer()
-if st.session_state.get("view") != "chat" or st.session_state.get("item") in items.index:   # 오른쪽 아래 도우미 버튼
-    with st.container(key="lg_chatfab"):
-        st.button("💬 도우미", key="chatfab_btn", on_click=open_view, args=("chat",))
+footer()
+chat_popup()      # 오른쪽 아래 도우미 버튼과 창

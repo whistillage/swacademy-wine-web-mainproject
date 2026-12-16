@@ -140,9 +140,9 @@ div[class*="st-key-card-"] button p {{ font-size: 13.5px; font-weight: 600; }}
 .lg-price.none {{ font-size: 13px; font-weight: 500; color: #9A8E93; padding-top: 3px; }}
 .lg-card .lg-reason {{ background: {TINT}; color: #5E1630; font-size: 12.5px; border-radius: 8px; padding: 6px 9px; margin: 8px 0 0; height: auto; }}
 .lg-card-end {{ height: 12px; }}
-/* ---------- 도우미의 SPiKE 추천 카드 (가로, 추천 이유 전체) ---------- */
+/* ---------- 도우미의 SPiKE 추천 카드 (추천 이유 전체) ---------- */
 .lg-spike-sum {{ color: {WINE}; font-weight: 700; font-size: 14.5px; margin: 6px 0 10px; }}
-.lg-pick {{ display: flex; gap: 12px; padding: 10px; background: #fff; box-sizing: border-box; }}
+.lg-pick {{ display: flex; gap: 12px; padding: 12px 12px 0; background: #fff; box-sizing: border-box; }}
 /* 카드 = 글과 그 '자세히' 버튼을 묶은 칸 (st-key-pick_…): 테두리는 칸에, 버튼은 맨 아래 아랫단.
    한 줄의 두 칸은 높이를 같게 (칸을 감싼 Streamlit 블록들도 줄 높이만큼) */
 [data-testid="stColumn"]:has([class*="st-key-pick_"]) > [data-testid="stVerticalBlock"],
@@ -159,7 +159,7 @@ div[class*="st-key-card-"] button p {{ font-size: 13.5px; font-weight: 600; }}
 .lg-pick-n {{ display: inline-block; background: {WINE}; color: #fff; font-size: 11px; font-weight: 800;
              border-radius: 10px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; }}
 .lg-pick-why {{ background: {TINT}; color: #5E1630; font-size: 13px; line-height: 1.5; border-radius: 8px;
-               padding: 6px 9px; margin-top: 6px; }}
+               padding: 8px 10px; margin: 10px 12px 12px; }}
 /* ---------- 평론가 리뷰 ---------- */
 .lg-rev {{ border-top: 1px solid #EFE6EA; padding: 16px 0 6px; }}
 .lg-rev-h {{ display: flex; gap: 14px; align-items: center; }}
@@ -204,6 +204,31 @@ div[class*="st-key-card-"] button p {{ font-size: 13.5px; font-weight: 600; }}
                              padding: 10px 20px; box-shadow: 0 6px 18px rgba(60, 20, 35, 0.28); }}
 .st-key-lg_chatfab button:hover {{ background: #5E1630; color: #fff; }}
 .st-key-lg_chatfab button p {{ font-size: 15px; font-weight: 700; }}
+/* 도우미 창: 화면 위에 뜨는 넓은 창 (너비 94%). 뒤는 어둡게, 어두운 곳을 누르면 닫힌다 */
+.st-key-lg_chatback {{ position: fixed; inset: 0; z-index: 996; background: rgba(34, 20, 27, .5); }}
+.st-key-lg_chatback > *, .st-key-lg_chatback .stButton, .st-key-lg_chatback button {{ width: 100% !important; height: 100% !important; }}
+.st-key-lg_chatback button {{ opacity: 0; cursor: default; }}
+.st-key-lg_chat {{ position: fixed; left: 3vw; top: 6vh; z-index: 997; width: 94vw !important; height: 88vh; background: #FAF7F5;
+                   border-radius: 20px; overflow: hidden; box-shadow: 0 24px 70px rgba(40, 10, 22, .42); flex-wrap: nowrap; }}
+.st-key-lg_chat_head {{ background: #fff; border-bottom: 1px solid {LINE}; padding: 14px 22px; flex: none; flex-wrap: nowrap; }}
+.st-key-lg_chat_head > [data-testid="stElementContainer"]:first-child {{ flex: 1 1 auto; min-width: 0; }}
+.st-key-lg_chat_head [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
+.st-key-lg_chat_head button {{ border-radius: 999px; white-space: nowrap; }}
+.lg-chat-t {{ font-family: 'Noto Serif KR', serif; font-size: 21px; font-weight: 700; color: {INK}; }}
+.st-key-lg_chat > [data-testid="stLayoutWrapper"]:has(> .st-key-lg_chat_body) {{ flex: 1 1 0 !important; height: auto !important; min-height: 0; }}
+.st-key-lg_chat_body {{ height: 100% !important; padding: 20px 28px; }}
+.st-key-lg_chat_body .stChatMessage p, .st-key-lg_chat_body .stChatMessage li {{ max-width: 920px; }}      /* 넓은 창에서도 읽기 좋은 줄 길이 */
+.st-key-lg_chat > [data-testid="stElementContainer"]:has([data-testid="stChatInput"]) {{ flex: none; padding: 12px 22px 16px; background: #fff;
+                   border-top: 1px solid {LINE}; }}
+/* 추천 카드 줄: 칸이 좁아지면 다음 줄로 */
+.st-key-lg_chat [data-testid="stHorizontalBlock"]:has([class*="st-key-pick_"]) {{ flex-wrap: wrap; }}
+.st-key-lg_chat [data-testid="stHorizontalBlock"]:has([class*="st-key-pick_"]) > [data-testid="stColumn"]:has([class*="st-key-pick_"]) {{ min-width: 215px; }}
+@media (max-width: 640px) {{
+  .st-key-lg_chat {{ left: 0; top: 4vh; width: 100vw !important; height: 96vh; height: 96dvh; border-radius: 18px 18px 0 0; }}
+  .st-key-lg_chat_head {{ padding: 10px 12px; }}
+  .st-key-lg_chat_head .lg-sub {{ display: none; }}
+  .st-key-lg_chat_body {{ padding: 14px 12px; }}
+}}
 /* 바닥글 */
 .lg-footer {{ margin-top: 56px; padding: 22px 0 70px; border-top: 1px solid #E5DCE0; color: #7A6F74; font-size: 12.5px; line-height: 1.75; }}
 .lg-footer a {{ color: #5E1630; text-decoration: none; font-weight: 600; }}

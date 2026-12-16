@@ -11,6 +11,8 @@ from lingering.screens.ctx import TYPE_ORDER
 
 # ---------- 화면 전환 ----------
 def open_wine(item_id: str) -> None:
+    st.session_state["from_chat"] = st.session_state.get("chat_open", False)   # 도우미 창의 카드에서 열었나 (상세의 돌아가기 버튼)
+    st.session_state["chat_open"] = False
     st.session_state["item"] = item_id
     st.session_state["vintage_pick"] = None
     st.query_params["wine"] = item_id
@@ -22,11 +24,13 @@ def back_home() -> None:
     st.query_params.clear()
 
 
-def back_to_chat() -> None:
-    """도우미의 카드에서 '자세히'로 연 상세 → 도우미 (대화는 그대로 남아 있다)"""
-    st.session_state["item"] = None
-    st.session_state["view"] = "chat"
-    st.query_params.clear()
+def open_chat() -> None:
+    """도우미 창을 지금 화면 위에 연다 (대화는 그대로 남아 있다)"""
+    st.session_state["chat_open"] = True
+
+
+def close_chat() -> None:
+    st.session_state["chat_open"] = False
 
 
 def set_page(page: str) -> None:
@@ -36,7 +40,7 @@ def set_page(page: str) -> None:
 
 
 def open_view(name: str) -> None:
-    """사용법·와인 가이드·도우미·처리방침 같은 별도 화면으로."""
+    """사용법·와인 가이드·처리방침 같은 별도 화면으로."""
     st.session_state["item"] = None
     st.session_state["view"] = name
     st.query_params.clear()
